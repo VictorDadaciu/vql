@@ -1,31 +1,51 @@
 #pragma once
 
+#include <format>
+#include <print>
+
 namespace vql
 {
 namespace detail
 {
-    consteval bool do_public_members_of_have_trait(meta_info r, auto f)
+    // TODO: warning about flattening non-class types or not table-layout-like types
+    consteval meta_infos collect_members_for(meta_info layout)
     {
-        for (meta_info m : nonstatic_data_members_of(r, std::meta::access_context::current()))
-            if (!f(type_of(m)))
-                return false;
-        return true;
+        meta_infos ret;
+        auto members = std::meta::nonstatic_data_members_of(layout, std::meta::access_context::current());
+        for (meta_info m : members)
+        {
+            meta_info t = type_of(m);
+            if (annotations_of_with_type(m, ^^flatten_t).size() == 0zu || !is_class_type(t) || !is_table_layout_like(t))
+            {
+                meta_infos rename_annotations = annotations_of_with_type(m, ^^rename);
+                if (rename_annotations.size() > 0zu)
+                    ret.push_back(data_member_spec(t, { .name = extract<rename>(rename_annotations[0]).name }));
+                else if (annotations_of_with_type(layout, ^^pluralise_t).size() != 0zu)
+                    ret.push_back(data_member_spec(t, { .name = std::format("{}s", identifier_of(m)) }));
+                else
+                    ret.push_back(data_member_spec(t, { .name = identifier_of(m) }));
+            }
+            else
+            {
+                ret.append_range(collect_members_for(t));
+            }
+        }
+        return ret;
     }
 
-    consteval meta_info next_member(meta_info l, meta_info m)
+    consteval std::vector<size_t> collect_offsets_for(meta_info layout, size_t base_offset)
     {
-        meta_infos members = nonstatic_data_members_of(l, std::meta::access_context::current());
-        if (m == ^^null_type)
-            return members[0];
-        for (size_t i = 0zu; i < members.size() - 1zu; ++i)
-            if (members[i] == m)
-                return members[i + 1];
-        return ^^null_type;
-    }
-
-    consteval bool has_next_member(meta_info l, meta_info m)
-    {
-        return next_member(l, m) != ^^null_type;
+        std::vector<size_t> ret;
+        for (meta_info m : nonstatic_data_members_of(layout, std::meta::access_context::current()))
+        {
+            meta_info t = type_of(m);
+            size_t offset = static_cast<size_t>(offset_of(m).bytes);
+            if (annotations_of_with_type(m, ^^flatten_t).size() == 0zu || !is_class_type(t) || !is_table_layout_like(t))
+                ret.push_back(base_offset + offset);
+            else
+                ret.append_range(collect_offsets_for(t, base_offset + offset));
+        }
+        return ret;
     }
 }
 
@@ -33,8 +53,8 @@ consteval bool is_table_layout_like(meta_info r)
 {
     return is_class_type(r) &&
         nonstatic_data_members_of(r, std::meta::access_context::current()).size() > 0 &&
-        detail::do_public_members_of_have_trait(r, std::meta::is_move_constructible_type) &&
-        detail::do_public_members_of_have_trait(r, std::meta::is_move_assignable_type);
+        is_move_constructible_type(r) &&
+        is_move_assignable_type(r);
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
@@ -49,18 +69,6 @@ template<typename T, size_t Index>
 size_t table<Layout, Metadata>::column_view<T, Index>::capacity() const noexcept
 {
     return reinterpret_cast<const table<Layout, Metadata>*>(reinterpret_cast<const std::byte*>(this) - s_offset)->capacity();
-}
-
-template<TableLayoutLike Layout, TableMetadata Metadata>
-template<typename... Ts>
-consteval bool table<Layout, Metadata>::matches()
-{
-    if constexpr (size != sizeof...(Ts)) return false;
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
-    template for (constexpr auto I : std::views::iota(0zu, size))
-        if constexpr (^^Ts...[I] != type_of(members[I]))
-            return false;
-    return true;
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
@@ -94,9 +102,9 @@ void table<Layout, Metadata>::reallocate(size_t new_capacity)
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
-        const auto& view = views.[:v:];
+        auto& view = views.[:v:];
         auto& new_view = t.views.[:v:];
-        std::uninitialized_move(view.cbegin(), view.cend(), new_view.begin());
+        std::uninitialized_move(view.begin(), view.end(), new_view.begin());
     }
     swap_views(t);
     m_capacity = new_capacity;
@@ -125,22 +133,12 @@ table<Layout, Metadata>::table(size_t initial_capacity) : m_capacity(initial_cap
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::table(size_t initial_count, const table_layout_wrapper<Layout>& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+table<Layout, Metadata>::table(size_t initial_count, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
     : m_capacity(calculate_new_capacity_for(initial_count)), m_count(0zu)
 {
     assert(initial_count > 0zu);
     allocate_and_initialize_views();
     append(initial_count, w);
-}
-
-template<TableLayoutLike Layout, TableMetadata Metadata>
-template<typename... Ts>
-table<Layout, Metadata>::table(size_t initial_count, const Ts&... args) _VQL_TRAIT_SUFFIX2(copy_constructible)
-    : m_capacity(calculate_new_capacity_for(initial_count)), m_count(0zu)
-{
-    assert(initial_count > 0zu);
-    allocate_and_initialize_views();
-    append(initial_count, args...);
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
@@ -157,7 +155,7 @@ table<Layout, Metadata>::table(const table& other) _VQL_TRAIT_SUFFIX(copy_constr
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::table(table&& other) _VQL_TRAIT_SUFFIX(move_constructible)
+table<Layout, Metadata>::table(table&& other)
     : m_capacity(other.m_capacity), m_count(other.m_count), views(), m_data(std::move(other.m_data))
 {
     template for (constexpr auto I : std::views::iota(0zu, size))
@@ -185,7 +183,7 @@ table<Layout, Metadata>& table<Layout, Metadata>::operator=(const table& other) 
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>& table<Layout, Metadata>::operator=(table&& other) _VQL_TRAIT_SUFFIX(move_constructible)
+table<Layout, Metadata>& table<Layout, Metadata>::operator=(table&& other)
 {
     m_capacity = other.m_capacity;
     m_count = other.m_count;
@@ -199,71 +197,70 @@ table<Layout, Metadata>& table<Layout, Metadata>::operator=(table&& other) _VQL_
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
+table<Layout, Metadata>::~table()
+{
+    clear();
+    m_capacity = 0zu;
+    m_data.reset();
+}
+
+template<TableLayoutLike Layout, TableMetadata Metadata>
 size_t table<Layout, Metadata>::push_back() _VQL_TRAIT_SUFFIX(default_constructible)
 {
     auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
-        std::construct_at(views.[:v:].m_ptr + m_count);
+        std::construct_at(&views.[:v:].end());
     }
     m_count = new_count;
     return old_count;
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::push_back(const table_layout_wrapper<Layout>& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+template <size_t I>
+auto& table<Layout, Metadata>::get_layout_member(Layout& w)
+{
+    return *reinterpret_cast<[:type_of(view_members[I]):]::value_t*>(reinterpret_cast<std::byte*>(&w) + layout_offsets[I]);
+}
+
+template<TableLayoutLike Layout, TableMetadata Metadata>
+template <size_t I>
+const auto& table<Layout, Metadata>::get_layout_member(const Layout& w)
+{
+    return *reinterpret_cast<const [:type_of(view_members[I]):]::value_t*>(reinterpret_cast<const std::byte*>(&w) + layout_offsets[I]);
+}
+
+template<TableLayoutLike Layout, TableMetadata Metadata>
+template <size_t I>
+auto&& table<Layout, Metadata>::get_layout_member(Layout&& w)
+{
+    return std::move(*reinterpret_cast<[:type_of(view_members[I]):]::value_t*>(reinterpret_cast<const std::byte*>(&w) + layout_offsets[I]));
+}
+
+template<TableLayoutLike Layout, TableMetadata Metadata>
+size_t table<Layout, Metadata>::push_back(const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
-        std::construct_at(&views.[:v:].end(), w.[:members[I]:]);
+        const auto& value = get_layout_member<I>(w);
+        std::construct_at(&views.[:v:].end(), value);
     }
     m_count = new_count;
     return old_count;
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::push_back(table_layout_wrapper<Layout>&& w) _VQL_TRAIT_SUFFIX(move_constructible)
+size_t table<Layout, Metadata>::push_back(Layout&& w)
 {
     auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
-        std::construct_at(&views.[:v:].end(), std::move(w.[:members[I]:]));
-    }
-    m_count = new_count;
-    return old_count;
-}
-
-template<TableLayoutLike Layout, TableMetadata Metadata>
-template<typename... Ts>
-size_t table<Layout, Metadata>::push_back(const Ts&... args) _VQL_TRAIT_SUFFIX2(copy_constructible)
-{
-    auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
-    template for (constexpr size_t I : std::views::iota(0zu, size))
-    {
-        constexpr meta_info v = view_members[I];
-        std::construct_at(&views.[:v:].end(), args...[I]);
-    }
-    m_count = new_count;
-    return old_count;
-}
-
-template<TableLayoutLike Layout, TableMetadata Metadata>
-template<typename... Ts>
-size_t table<Layout, Metadata>::push_back(Ts&&... args) _VQL_TRAIT_SUFFIX2(move_constructible)
-{
-    auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
-    template for (constexpr size_t I : std::views::iota(0zu, size))
-    {
-        constexpr meta_info v = view_members[I];
-        std::construct_at(&views.[:v:].end(), std::move(args...[I]));
+        auto&& value = get_layout_member<I>(w);
+        std::construct_at(&views.[:v:].end(), std::move(value));
     }
     m_count = new_count;
     return old_count;
@@ -280,33 +277,14 @@ size_t table<Layout, Metadata>::append(size_t n) _VQL_TRAIT_SUFFIX(default_const
         constexpr meta_info v = view_members[I];
         auto& view = views.[:v:];
         auto ite = view.end();
-        for (auto it = view.begin() + old_count; it != ite; it++)
+        for (auto it = view.begin() + old_count; it != ite; ++it)
             std::construct_at(&it);
     }
     return old_count;
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::append(size_t n, const table_layout_wrapper<Layout>& w) _VQL_TRAIT_SUFFIX(copy_constructible)
-{
-    if (n == 0zu) return m_count;
-    auto [old_count, new_count] = reallocate_if_needed(m_count + n);
-    m_count = new_count;
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
-    template for (constexpr size_t I : std::views::iota(0zu, size))
-    {
-        constexpr meta_info v = view_members[I];
-        auto& view = views.[:v:];
-        auto ite = view.end();
-        for (auto it = view.begin() + old_count; it != ite; it++)
-            std::construct_at(&it, w.[:members[I]:]);
-    }
-    return old_count;
-}
-
-template<TableLayoutLike Layout, TableMetadata Metadata>
-template<typename... Ts>
-size_t table<Layout, Metadata>::append(size_t n, const Ts&... args) _VQL_TRAIT_SUFFIX2(copy_constructible)
+size_t table<Layout, Metadata>::append(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     if (n == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + n);
@@ -316,8 +294,9 @@ size_t table<Layout, Metadata>::append(size_t n, const Ts&... args) _VQL_TRAIT_S
         constexpr meta_info v = view_members[I];
         auto& view = views.[:v:];
         auto ite = view.end();
-        for (auto it = view.begin() + old_count; it != ite; it++)
-            std::construct_at(&it, args...[I]);
+        const auto& value = get_layout_member<I>(w);
+        for (auto it = view.begin() + old_count; it != ite; ++it)
+            std::construct_at(&it, value);
     }
     return old_count;
 }
@@ -327,8 +306,6 @@ size_t table<Layout, Metadata>::append(const table<Layout, Metadata>& other) _VQ
 {
     if (other.m_count == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + other.m_count);
-    m_count = new_count;
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
@@ -336,23 +313,23 @@ size_t table<Layout, Metadata>::append(const table<Layout, Metadata>& other) _VQ
         const auto& other_view = other.views.[:v:];
         std::uninitialized_copy(other_view.cbegin(), other_view.cend(), view.end());
     }
+    m_count = new_count;
     return old_count;
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::append(table<Layout, Metadata>&& other) _VQL_TRAIT_SUFFIX(move_constructible)
+size_t table<Layout, Metadata>::append(table<Layout, Metadata>&& other)
 {
     if (other.m_count == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + other.m_count);
-    m_count = new_count;
-    constexpr meta_infos members = std::meta::nonstatic_data_members_of(^^table_layout_wrapper<Layout>, std::meta::access_context::current());
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
         auto& view = views.[:v:];
-        const auto& other_view = other.views.[:v:];
-        std::uninitialized_move(other_view.cbegin(), other_view.cend(), view.end());
+        auto& other_view = other.views.[:v:];
+        std::uninitialized_move(other_view.begin(), other_view.end(), view.end());
     }
+    m_count = new_count;
     return old_count;
 }
 
@@ -375,31 +352,12 @@ void table<Layout, Metadata>::resize(size_t n) _VQL_TRAIT_SUFFIX(default_constru
 }
 
 template<TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::resize(size_t n, const table_layout_wrapper<Layout>& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+void table<Layout, Metadata>::resize(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     if (n == m_count) return;
     else if (n > m_count)
     {
         append(n - m_count, w);
-        return;
-    }
-    template for (constexpr size_t I : std::views::iota(0zu, size))
-    {
-        constexpr meta_info v = view_members[I];
-        auto& view = views.[:v:];
-        std::destroy(view.cbegin() + n, view.cend());
-    }
-    m_count = n;
-}
-
-template<TableLayoutLike Layout, TableMetadata Metadata>
-template<typename... Ts>
-void table<Layout, Metadata>::resize(size_t n, const Ts&... args) _VQL_TRAIT_SUFFIX2(copy_constructible)
-{
-    if (n == m_count) return;
-    else if (n > m_count)
-    {
-        append(n - m_count, args...);
         return;
     }
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -436,11 +394,8 @@ void table<Layout, Metadata>::clear() noexcept
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
-        if (!is_trivially_destructible_type(type_of(v)))
-        {
-            const auto& view = views.[:v:];
-            std::ranges::destroy(view.cbegin(), view.cend());
-        }
+        const auto& view = views.[:v:];
+        std::ranges::destroy(view.cbegin(), view.cend());
     }
     m_count = 0zu;
 }

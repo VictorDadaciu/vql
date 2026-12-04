@@ -1,5 +1,6 @@
 #pragma once
 
+#include <vql/iterator.h>
 #include <vql/tuple.h>
 
 #include <vtl/suite.h>
@@ -62,6 +63,9 @@ struct nontrivial
     size_t x;
 };
 
+static_assert(!std::is_trivially_copy_constructible_v<nontrivial>);
+static_assert(!std::is_trivially_move_constructible_v<nontrivial>);
+
 inline bool operator==(const nontrivial& a, const nontrivial& b) noexcept
 {
     return a.x == b.x;
@@ -93,6 +97,38 @@ struct suite_helper<vql::tuple<Ts...>>
     }
 };
 
+template<typename T, size_t Stride>
+struct suite_helper<vql::detail::forward_iterator_base<T, Stride>>
+{
+    using type = vql::detail::forward_iterator_base<T, Stride>;
+
+    inline static std::string to_string(const type& it)
+    {
+        return std::format("address: {}", reinterpret_cast<std::intptr_t>(&it));
+    }
+
+    inline static bool equals(const type& a, const type& b)
+    {
+        return a == b;
+    }
+};
+
+template<typename T, size_t Stride>
+struct suite_helper<vql::detail::reverse_iterator_base<T, Stride>>
+{
+    using type = vql::detail::reverse_iterator_base<T, Stride>;
+
+    inline static std::string to_string(const type& it)
+    {
+        return std::format("address: {}", reinterpret_cast<std::intptr_t>(&it));
+    }
+
+    inline static bool equals(const type& a, const type& b)
+    {
+        return a == b;
+    }
+};
+
 template<typename T>
 struct suite_helper<T*>
 {
@@ -106,18 +142,4 @@ struct suite_helper<T*>
         return a == b;
     }
 };
-
-// template<typename T>
-// struct suite_helper<vql::_iterator_base<T>>
-// {
-//     inline static std::string to_string(const vql::_iterator_base<T>& v)
-//     {
-//         return suite_helper<T*>::to_string(&v);
-//     }
-// 
-//     inline static bool equals(const vql::_iterator_base<T>& a, const vql::_iterator_base<T>& b)
-//     {
-//         return a == b;
-//     }
-// };
 }

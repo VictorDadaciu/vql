@@ -78,8 +78,9 @@ namespace detail
         forward_iterator_base  operator--(int) noexcept { return forward_iterator_base(_add(-1)); }
         forward_iterator_base& operator+=(difference_type i) noexcept { m_it = _add(i); return *this; }
         forward_iterator_base& operator-=(difference_type i) noexcept { m_it = _add(-i); return *this; }
-        friend forward_iterator_base operator+ (const forward_iterator_base& it, difference_type i) noexcept { return forward_iterator_base(_add(i)); }
-        friend forward_iterator_base operator- (const forward_iterator_base& it, difference_type i) noexcept { return forward_iterator_base(_add(-i)); }
+        friend forward_iterator_base operator+ (const forward_iterator_base& it, difference_type i) noexcept { return forward_iterator_base(it._add(i)); }
+        friend forward_iterator_base operator- (const forward_iterator_base& it, difference_type i) noexcept { return forward_iterator_base(it._add(-i)); }
+        friend difference_type operator- (const forward_iterator_base& a, const forward_iterator_base& b) noexcept { return a.m_it - b.m_it; }
 
     protected:
         using base::m_it;
@@ -121,8 +122,9 @@ namespace detail
         reverse_iterator_base  operator--(int) noexcept { return reverse_iterator_base(_add(-1)); }
         reverse_iterator_base& operator+=(difference_type i) noexcept { m_it = _add(i); return *this; }
         reverse_iterator_base& operator-=(difference_type i) noexcept { m_it = _add(-i); return *this; }
-        friend reverse_iterator_base operator+ (const reverse_iterator_base& it, difference_type i) noexcept { return reverse_iterator_base(_add(i)); }
-        friend reverse_iterator_base operator- (const reverse_iterator_base& it, difference_type i) noexcept { return reverse_iterator_base(_add(-i)); }
+        friend reverse_iterator_base operator+ (const reverse_iterator_base& it, difference_type i) noexcept { return reverse_iterator_base(it._add(i)); }
+        friend reverse_iterator_base operator- (const reverse_iterator_base& it, difference_type i) noexcept { return reverse_iterator_base(it._add(-i)); }
+        friend difference_type operator- (const reverse_iterator_base& a, const reverse_iterator_base& b) noexcept { return b.m_it - a.m_it; }
 
     protected:
         using base::m_it;

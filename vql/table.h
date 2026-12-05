@@ -1,6 +1,8 @@
 #pragma once
 
 #include "iterator.h"
+#include "labels.h"
+#include "properties.h"
 #include "utils.h"
 
 #include <ranges>
@@ -10,6 +12,7 @@ namespace vql
 namespace detail
 {
     consteval meta_infos collect_members_for(meta_info);
+    consteval meta_infos collect_root_props_for(meta_info);
     consteval std::vector<size_t> collect_offsets_for(meta_info, size_t = 0zu);
 }
 
@@ -55,6 +58,7 @@ template<TableLayoutLike Layout, TableMetadata Metadata = table_metadata<>>
 class table
 {
     static constexpr auto layout_members = std::define_static_array(detail::collect_members_for(^^Layout));
+    static constexpr auto layout_props   = std::define_static_array(detail::collect_root_props_for(^^Layout));
     static constexpr auto layout_offsets = std::define_static_array(detail::collect_offsets_for(^^Layout));
 
 public:

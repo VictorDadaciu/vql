@@ -90,45 +90,6 @@ consteval bool is_set(meta_infos types)
     return true;
 }
 
-namespace detail
-{
-    consteval bool subset_helper(meta_info inner, meta_infos outer, std::vector<size_t> to_exclude)
-    {
-        for (size_t i = 0; i < outer.size(); ++i)
-        {
-            bool skip{};
-            for (size_t e : to_exclude)
-            {
-                if (e == i)
-                {
-                    skip = true;
-                    break;
-                }
-            }
-            if (skip) continue;
-            else if (outer[i] == inner) return true;
-        }
-        return false;
-    }
-}
-
-consteval std::vector<size_t> subset_indices(meta_infos inner, meta_infos outer)
-{
-    std::vector<size_t> indices;
-    for (size_t i = 0zu; i < inner.size(); ++i)
-    {
-        if (!detail::subset_helper(inner[i], outer, indices))
-            return std::vector<size_t>();
-        indices.push_back(i);
-    }
-    return indices;
-}
-
-consteval bool is_subset_of(meta_infos inner, meta_infos outer)
-{
-    return subset_indices(inner, outer).size() > 0zu;
-}
-
 consteval meta_info base_of(meta_info r, size_t index)
 {
     if (is_fundamental_type(r) || is_enum_type(r) || is_scoped_enum_type(r))

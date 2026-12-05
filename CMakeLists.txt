@@ -21,9 +21,9 @@ add_library(vql INTERFACE
     vql/db.h
     vql/debug.h
     vql/iterator.h
+    vql/labels.h
+    vql/properties.h
     vql/table.h
-    vql/toa.h
-    vql/tuple.h
     vql/utils.h
 )
 

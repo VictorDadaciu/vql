@@ -7,6 +7,11 @@ namespace vql
 {
 namespace detail
 {
+    consteval bool can_flatten_member(meta_info m)
+    {
+        return annotations_of_with_type(m, ^^flatten_t).size() > 0zu && is_class_type(type_of(m)) && is_table_layout_like(type_of(m));
+    }
+
     // TODO: warning about flattening non-class types or not table-layout-like types
     consteval meta_infos collect_members_for(meta_info layout)
     {
@@ -15,7 +20,7 @@ namespace detail
         for (meta_info m : members)
         {
             meta_info t = type_of(m);
-            if (annotations_of_with_type(m, ^^flatten_t).size() == 0zu || !is_class_type(t) || !is_table_layout_like(t))
+            if (!can_flatten_member(m))
             {
                 meta_infos rename_annotations = annotations_of_with_type(m, ^^rename);
                 if (rename_annotations.size() > 0zu)
@@ -33,17 +38,46 @@ namespace detail
         return ret;
     }
 
+    consteval meta_infos collect_root_props_for(meta_info layout)
+    {
+        meta_infos ret;
+        auto members = std::meta::nonstatic_data_members_of(layout, std::meta::access_context::current());
+        for (meta_info m : members)
+        {
+            meta_info t = type_of(m);
+            if (!can_flatten_member(m))
+            {
+                meta_infos annotations = annotations_of(m);
+                bool found = false;
+                for (meta_info a : annotations)
+                {
+                    if (is_property(type_of(a))) // TODO: property converts to/from underlying type
+                    {
+                        ret.push_back(type_of(a));
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) ret.push_back(^^null_type);
+            }
+            else
+            {
+                ret.append_range(collect_root_props_for(t));
+            }
+        }
+        return ret;
+    }
+
     consteval std::vector<size_t> collect_offsets_for(meta_info layout, size_t base_offset)
     {
         std::vector<size_t> ret;
         for (meta_info m : nonstatic_data_members_of(layout, std::meta::access_context::current()))
         {
-            meta_info t = type_of(m);
             size_t offset = static_cast<size_t>(offset_of(m).bytes);
-            if (annotations_of_with_type(m, ^^flatten_t).size() == 0zu || !is_class_type(t) || !is_table_layout_like(t))
+            if (!can_flatten_member(m))
                 ret.push_back(base_offset + offset);
             else
-                ret.append_range(collect_offsets_for(t, base_offset + offset));
+                ret.append_range(collect_offsets_for(type_of(m), base_offset + offset));
         }
         return ret;
     }

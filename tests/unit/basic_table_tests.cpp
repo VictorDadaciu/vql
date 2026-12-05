@@ -7,6 +7,8 @@
 #include <numeric>
 #include <string>
 
+DERIVE_PROP(stat, PROP_ROOT(int));
+
 struct [[=vql::pluralise]] object_metadata
 {
     char name;
@@ -18,14 +20,14 @@ struct [[=vql::pluralise]] object_metadata
 struct [[=vql::pluralise]] character
 {
     [[=vql::flatten]] object_metadata metadata;
-    int hp;
+    [[=stat()]] int hp;
     float dmg;
     nontrivial nt;
 };
 
-struct table_tests : vtl::suite
+struct basic_table_tests : vtl::suite
 {
-    VTL_TESTS_BEGIN(table_tests);
+    VTL_TESTS_BEGIN(basic_table_tests);
     VTL_TEST(initial_capacity_constructor);
     VTL_TEST(fill_constructor);
     VTL_TEST(copy_constructor);
@@ -748,7 +750,7 @@ struct table_tests : vtl::suite
     }
 };
 
-VTL_REGISTER_SUITE(table_tests);
+VTL_REGISTER_SUITE(basic_table_tests);
 
 namespace compile_time
 {

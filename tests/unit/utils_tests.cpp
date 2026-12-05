@@ -1,5 +1,7 @@
 #include "suite_helpers.h"
 
+#include <vql/utils.h>
+
 class utils_tests : public vtl::suite
 {
 public:

@@ -2,8 +2,7 @@ cmake_minimum_required(VERSION 3.21..4.4)
 
 add_executable(vql_tests
     test_runner.cpp
-    unit/table_tests.cpp
-    unit/tuple_tests.cpp
+    unit/basic_table_tests.cpp
     unit/utils_tests.cpp
 )
 

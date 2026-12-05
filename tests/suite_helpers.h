@@ -1,7 +1,6 @@
 #pragma once
 
 #include <vql/iterator.h>
-#include <vql/tuple.h>
 
 #include <vtl/suite.h>
 
@@ -73,30 +72,6 @@ inline bool operator==(const nontrivial& a, const nontrivial& b) noexcept
 
 namespace vtl
 {
-template <typename... Ts>
-struct suite_helper<vql::tuple<Ts...>>
-{
-    inline static std::string to_string(const vql::tuple<Ts...>& t)
-    {
-        if constexpr (sizeof...(Ts) == 0zu)
-            return "()";
-        else if constexpr (sizeof...(Ts) == 1zu)
-            return std::format("({})", t.template get<0>());
-
-        std::stringstream ss;
-        ss << std::format("({}", t.template get<0>());
-        template for (constexpr size_t I : std::views::iota(1zu, sizeof...(Ts)))
-            ss << std::format(", {}", t.template get<I>());
-        ss << ")";
-        return ss.str();
-    }
-
-    inline static bool equals(const vql::tuple<Ts...>& a, const vql::tuple<Ts...>& b)
-    {
-        return a == b;
-    }
-};
-
 template<typename T, size_t Stride>
 struct suite_helper<vql::detail::forward_iterator_base<T, Stride>>
 {

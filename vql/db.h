@@ -25,28 +25,28 @@ consteval meta_infos get_properties_from_property_impls(auto);
 consteval meta_infos make_pointers(auto);
 
 struct label_root {};
-template<typename T>
+template <typename T>
 concept Label = is_label(^^T);
 
-template<typename T>
+template <typename T>
 concept PhysicalData = std::is_default_constructible_v<T> && std::movable<T> && has_physical_size(^^T) && !is_in_property_tree(^^T) && !Label<T>;
 
-template<typename T>
+template <typename T>
 concept Property = is_property(^^T);
 
-template<PhysicalData T>
+template <PhysicalData T>
 struct property_root
 {
     using target_type = T;
     using property_root_type = property_root<T>;
 };
-template<typename T>
+template <typename T>
 concept PropertyRoot = is_template_of(^^T, ^^property_root);
 
-template<typename T>
+template <typename T>
 concept PropertyBranch = Property<T> || PropertyRoot<T>;
 
-template<PropertyBranch P, PhysicalData U=P::target_type>
+template <PropertyBranch P, PhysicalData U=P::target_type>
 struct property_impl final
 {
     using target_type = P::target_type;
@@ -87,36 +87,36 @@ struct property_impl final
         return *this;
     }
 };
-template<typename T>
+template <typename T>
 concept PropertyImpl = is_template_of(^^T, ^^property_impl);
 
-template<PropertyImpl... PropertyImpls> requires (sizeof...(PropertyImpls) > 0)
+template <PropertyImpl... PropertyImpls> requires (sizeof...(PropertyImpls) > 0)
 struct packed_column final : public std::tuple<PropertyImpls...> {};
-template<typename T>
+template <typename T>
 concept PackedColumn = is_template_of(^^T, ^^packed_column);
 
-template<PropertyImpl... PropertyImpls> requires (sizeof...(PropertyImpls) > 0)
+template <PropertyImpl... PropertyImpls> requires (sizeof...(PropertyImpls) > 0)
 struct alignas(next_power_of_2(sizeof(std::tuple<PropertyImpls...>))) padded_column final : public std::tuple<PropertyImpls...> {};
-template<typename T>
+template <typename T>
 concept PaddedColumn = is_template_of(^^T, ^^padded_column);
 
-template<typename T>
+template <typename T>
 concept QueryDescriptor = Property<T> || Label<T>;
 
-template<typename T>
+template <typename T>
 concept TableDescriptor = PackedColumn<T> || PaddedColumn<T> || Label<T>;
 
-template<QueryDescriptor... QueryDescriptors>
+template <QueryDescriptor... QueryDescriptors>
 struct query_base;
 
-template<>
+template <>
 struct query_base<>
 {
     using properties_list = typelist<>;
     using labels_list = typelist<>;
 };
 
-template<QueryDescriptor... QueryDescriptors>
+template <QueryDescriptor... QueryDescriptors>
 struct query_base : public typelist<QueryDescriptors...>
 { 
 private:
@@ -128,30 +128,30 @@ public:
     using labels_list = [:substitute(^^typelist, labels_array):];
 };
 
-template<QueryDescriptor... QueryDescriptors>
+template <QueryDescriptor... QueryDescriptors>
 struct select : query_base<QueryDescriptors...>
 {
     using query_base<QueryDescriptors...>::properties_list;
     using query_base<QueryDescriptors...>::labels_list;
 };
-template<typename T>
+template <typename T>
 concept Selection = is_template_of(^^T, ^^select);
 
-template<QueryDescriptor... QueryDescriptors>
+template <QueryDescriptor... QueryDescriptors>
 struct dont_select : query_base<QueryDescriptors...>
 {
     using query_base<QueryDescriptors...>::properties_list;
     using query_base<QueryDescriptors...>::labels_list;
 };
-template<typename T>
+template <typename T>
 concept DontSelect = is_template_of(^^T, ^^dont_select);
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 struct table;
-template<typename T>
+template <typename T>
 concept Table = is_template_of(^^T, ^^table);
 
-template<Table... Tables> requires (sizeof...(Tables) > 0)
+template <Table... Tables> requires (sizeof...(Tables) > 0)
 class database;
 
 class handle
@@ -179,11 +179,11 @@ inline std::strong_ordering operator<=>(const handle& a, const handle& b) noexce
 template <class T>
 concept Handle = std::is_same_v<T, handle>;
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 struct table
 {
 private:
-    template<Table... Tables> requires (sizeof...(Tables) > 0)
+    template <Table... Tables> requires (sizeof...(Tables) > 0)
     friend class database;
 
     static constexpr auto descriptor_array = std::define_static_array(std::vector{^^TableDescriptors...});
@@ -231,11 +231,11 @@ private:
     static constexpr size_t remove_flag_block_index = columns_list::count + 1;
 
 public:
-    template<Property P> static constexpr bool is_property_of() noexcept { return is_property_of(^^P); }
-    template<Label L> static constexpr bool is_label_of() noexcept { return is_label_of(^^L); }
-    template<Property P> static constexpr property_location property_location_of() noexcept { return property_location_from_flat_index(flat_property_index(^^P)); }
-    template<Selection S> static constexpr bool matches() noexcept;
-    template<Selection S> static constexpr bool contains() noexcept;
+    template <Property P> static constexpr bool is_property_of() noexcept { return is_property_of(^^P); }
+    template <Label L> static constexpr bool is_label_of() noexcept { return is_label_of(^^L); }
+    template <Property P> static constexpr property_location property_location_of() noexcept { return property_location_from_flat_index(flat_property_index(^^P)); }
+    template <Selection S> static constexpr bool matches() noexcept;
+    template <Selection S> static constexpr bool contains() noexcept;
 
     VQL_STRONG_TYPEDEF(size_t, index);
 
@@ -245,21 +245,21 @@ public:
         friend class db_sheet;
 
     public:
-        template<Property P> requires (is_property_of(^^P))
+        template <Property P> requires (is_property_of(^^P))
         auto& cell() noexcept
         {
             static constexpr auto [column_index, internal_index] = property_location_of<P>();
             return std::get<internal_index>(std::get<column_index>(m_cols)).value;
         }
 
-        template<Property P> requires (is_property_of(^^P))
+        template <Property P> requires (is_property_of(^^P))
         const auto& cell() const noexcept
         {
             static constexpr auto [column_index, internal_index] = property_location_of<P>();
             return std::get<internal_index>(std::get<column_index>(m_cols)).value;
         }
 
-        template<Property P, typename U> requires (is_property_of(^^P) && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
+        template <Property P, typename U> requires (is_property_of(^^P) && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
         void set(const U& value) noexcept
         {
             static constexpr auto [column_index, internal_index] = property_location_of<P>();
@@ -267,7 +267,7 @@ public:
             std::get<internal_index>(std::get<column_index>(m_cols)).value = static_cast<ConvertTo>(value);
         }
 
-        template<Property P, typename U> requires (is_property_of(^^P) && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
+        template <Property P, typename U> requires (is_property_of(^^P) && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
         void set(U&& value) noexcept
         {
             static constexpr auto [column_index, internal_index] = property_location_of<P>();
@@ -292,7 +292,7 @@ public:
         size_t capacity() const noexcept { return m_capacity; }
         size_t count() const noexcept { return m_count; }
 
-        template<Property P> requires (is_property_of<P>())
+        template <Property P> requires (is_property_of<P>())
         auto& cell(size_t i) noexcept
         {
             assert(i < m_count);
@@ -300,7 +300,7 @@ public:
             return std::get<internal_index>(std::get<column_index>(m_views)[i]).value;
         }
         
-        template<Property P> requires (is_property_of<P>())
+        template <Property P> requires (is_property_of<P>())
         const auto& cell(size_t i) const noexcept
         {
             assert(i < m_count);
@@ -308,7 +308,7 @@ public:
             return std::get<internal_index>(std::get<column_index>(m_views)[i]).value;
         }
 
-        template<Property P, typename U> requires (is_property_of<P>() && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
+        template <Property P, typename U> requires (is_property_of<P>() && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
         void set(size_t i, const U& value) noexcept
         {
             assert(i < m_count);
@@ -317,7 +317,7 @@ public:
             std::get<internal_index>(std::get<column_index>(m_views)[i]).value = static_cast<ConvertTo>(value);
         }
 
-        template<Property P, typename U> requires (is_property_of<P>() && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
+        template <Property P, typename U> requires (is_property_of<P>() && std::is_convertible_v<U, typename[:underlying_type_of(^^P):]>)
         void set(size_t i, U&& value) noexcept
         {
             assert(i < m_count);
@@ -343,13 +343,13 @@ public:
         void clear() noexcept;
         void reserve(size_t);
 
-        template<typename Func>
+        template <typename Func>
         void iterate(Func&& func)
         {
             iterate_helper<>::iterate(std::move(func), *this);
         }
 
-        template<Selection S, typename Func> requires (matches<S>())
+        template <Selection S, typename Func> requires (matches<S>())
         void iterate(Func&& func)
         {
             if constexpr (S::properties_list::count == 0) iterate(std::move(func));
@@ -367,7 +367,7 @@ public:
         void reallocate(size_t);
         size_t calculate_new_capacity_for(size_t) const noexcept;
 
-        template<size_t I> requires (I < properties_array.size())
+        template <size_t I> requires (I < properties_array.size())
         auto& cell(size_t i) noexcept
         {
             assert(i < m_count);
@@ -375,7 +375,7 @@ public:
             return std::get<internal_index>(std::get<column_index>(m_views)[i]).value;
         }
 
-        template<size_t I> requires (I < properties_array.size())
+        template <size_t I> requires (I < properties_array.size())
         const auto& cell(size_t i) const noexcept
         {
             assert(i < m_count);
@@ -383,10 +383,10 @@ public:
             return std::get<internal_index>(std::get<column_index>(m_views)[i]).value;
         }
 
-        template<size_t... Indices>
+        template <size_t... Indices>
         struct iterate_helper
         {
-            template<typename Func>
+            template <typename Func>
             static void iterate(Func&& func, sheet& s)
             {
                 for (size_t i = 0zu; i < s.m_count; ++i)
@@ -464,23 +464,23 @@ private:
     };
 };
 
-template<Table... Tables>
+template <Table... Tables>
 struct from : public typelist<Tables...> {};
-template<Table... Tables>
+template <Table... Tables>
 struct not_from : public typelist<Tables...> {};
-template<typename T>
+template <typename T>
 concept From = is_template_of(^^T, ^^from);
-template<typename T>
+template <typename T>
 concept NotFrom = is_template_of(^^T, ^^not_from);
 
-template<typename T>
+template <typename T>
 concept TableIndex = is_nested_in(^^T, ^^table) && (std::meta::identifier_of(^^T) == "index");
-template<typename T>
+template <typename T>
 concept TableRow = is_nested_in(^^T, ^^table) && (std::meta::identifier_of(^^T) == "row");
-template<typename T>
+template <typename T>
 concept TableSheet = is_nested_in(^^T, ^^table) && (std::meta::identifier_of(^^T) == "sheet");
 
-template<Table... Tables> requires (sizeof...(Tables) > 0)
+template <Table... Tables> requires (sizeof...(Tables) > 0)
 class database
 {
     static constexpr std::array tables_array = { ^^Tables... };
@@ -494,55 +494,55 @@ class database
 public:
     using tables_list = typename [:substitute(^^typelist, tables_array):];
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static size_t count() noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).count();
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static size_t capacity() noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).capacity();
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static void remove(T::index i) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).remove(i);
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static void remove(T::index from, T::index to) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).remove(from, to);
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static bool will_be_removed(T::index i) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).will_be_removed(i);
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static void vacuum(T::index i) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).vacuum();
     }
 
-    template<Table T, Handle H> requires (is_in_db(^^T))
+    template <Table T, Handle H> requires (is_in_db(^^T))
     inline static bool handle_valid(H h) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).handle_valid(h);
     }
 
-    template<TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static T::handle handle_from(I i) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).handle_from(i);
     }
 
-    template<Table T, Handle H> requires (is_in_db(^^T))
+    template <Table T, Handle H> requires (is_in_db(^^T))
     inline static T::index index_from(H h) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).index_from(h);
@@ -554,98 +554,98 @@ public:
             return std::get<i>(m_tables).vacuum();
     }
 
-    template<Property P, TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <Property P, TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static auto& cell(I i) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).template cell<P>(i);
     }
 
-    template<Property P, TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <Property P, TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static void set(I i, const auto& value) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).template set<P>(i, value);
     }
 
-    template<Property P, TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <Property P, TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static void set(I i, auto&& value) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).template set<P>(i, std::move(value));
     }
 
-    template<TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static void set(I i, const T::row& r) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).set(i, r);
     }
 
-    template<TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static void set(I i, T::row&& r) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).set(i, std::move(r));
     }
 
-    template<TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static void set(I i, const T::sheet& sheet) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).set(i, sheet);
     }
 
-    template<TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
+    template <TableIndex I, Table T = typename [:table_from(^^I):]> requires (is_in_db(^^T))
     inline static void set(I i, T::sheet&& sheet) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).set(i, std::move(sheet));
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static T::index push_back() noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).push_back();
     }
 
-    template<TableRow R, Table T = typename [:table_from(^^R):]> requires (is_in_db(^^T))
+    template <TableRow R, Table T = typename [:table_from(^^R):]> requires (is_in_db(^^T))
     inline static T::index push_back(const R& r) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).push_back(r);
     }
 
-    template<TableRow R, Table T = typename [:table_from(^^R):]> requires (is_in_db(^^T))
+    template <TableRow R, Table T = typename [:table_from(^^R):]> requires (is_in_db(^^T))
     inline static T::index push_back(R&& r) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).push_back(std::move(r));
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static T::index append(size_t n) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).append(n);
     }
 
-    template<TableRow R, Table T = typename [:table_from(^^R):]> requires (is_in_db(^^T))
+    template <TableRow R, Table T = typename [:table_from(^^R):]> requires (is_in_db(^^T))
     inline static T::index append(size_t n, const R& r) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).append(n, r);
     }
 
-    template<TableSheet S, Table T = typename [:table_from(^^S):]> requires (is_in_db(^^T))
+    template <TableSheet S, Table T = typename [:table_from(^^S):]> requires (is_in_db(^^T))
     inline static T::index append(const S& sheet) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).append(sheet);
     }
 
-    template<TableSheet S, Table T = typename [:table_from(^^S):]> requires (is_in_db(^^T))
+    template <TableSheet S, Table T = typename [:table_from(^^S):]> requires (is_in_db(^^T))
     inline static T::index append(S&& sheet) noexcept
     {
         return std::get<index_of_table(^^T)>(m_tables).append(std::move(sheet));
     }
 
-    template<typename Func>
+    template <typename Func>
     inline static void iterate(Func&& func)
     {
         template for (constexpr size_t i : std::views::iota(0zu, tables_array.size()))
             std::get<i>(m_tables).template iterate(std::move(func));
     }
 
-    template<Selection S, typename Func>
+    template <Selection S, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (S::count == 0)
@@ -659,7 +659,7 @@ public:
             }
     }
 
-    template<DontSelect N, typename Func>
+    template <DontSelect N, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (N::count == 0)
@@ -673,7 +673,7 @@ public:
             }
     }
 
-    template<Selection S, DontSelect N, typename Func>
+    template <Selection S, DontSelect N, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (S::count == 0 && N::count == 0)
@@ -691,7 +691,7 @@ public:
             }
     }
 
-    template<From F, typename Func>
+    template <From F, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (F::count == 0)
@@ -705,7 +705,7 @@ public:
             }
     }
 
-    template<NotFrom F, typename Func>
+    template <NotFrom F, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (F::count == 0)
@@ -716,7 +716,7 @@ public:
                     std::get<i>(m_tables).iterate(std::move(func));
     }
 
-    template<Selection S, From F, typename Func>
+    template <Selection S, From F, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (S::count == 0 && F::count == 0)
@@ -738,7 +738,7 @@ public:
             }
     }
 
-    template<Selection S, NotFrom F, typename Func>
+    template <Selection S, NotFrom F, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (S::count == 0 && F::count == 0)
@@ -757,7 +757,7 @@ public:
                 }
     }
 
-    template<DontSelect N, NotFrom F, typename Func>
+    template <DontSelect N, NotFrom F, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (N::count == 0 && F::count == 0)
@@ -776,7 +776,7 @@ public:
                 }
     }
 
-    template<Selection S, DontSelect N, NotFrom F, typename Func>
+    template <Selection S, DontSelect N, NotFrom F, typename Func>
     inline static void iterate(Func&& func)
     {
         if constexpr (S::count == 0 && N::count == 0 && F::count == 0)
@@ -803,13 +803,13 @@ public:
                 }
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static void reserve(size_t new_capacity) noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).reserve(new_capacity);
     }
 
-    template<Table T> requires (is_in_db(^^T))
+    template <Table T> requires (is_in_db(^^T))
     inline static void clear() noexcept
     {
         std::get<index_of_table(^^T)>(m_tables).clear();

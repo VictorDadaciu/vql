@@ -7,8 +7,6 @@
 #include <numeric>
 #include <string>
 
-DERIVE_PROP(stat, PROP_ROOT(int));
-
 struct [[=vql::pluralise]] object_metadata
 {
     char name;
@@ -20,7 +18,7 @@ struct [[=vql::pluralise]] object_metadata
 struct [[=vql::pluralise]] character
 {
     [[=vql::flatten]] object_metadata metadata;
-    [[=stat()]] int hp;
+    int hp;
     float dmg;
     nontrivial nt;
 };

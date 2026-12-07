@@ -14,11 +14,24 @@ namespace detail
     consteval meta_infos collect_members_for(meta_info);
     consteval meta_infos collect_root_props_for(meta_info);
     consteval std::vector<size_t> collect_offsets_for(meta_info, size_t = 0zu);
-}
 
+    struct prop_info
+    {
+        meta_info underlying_type;
+        size_t view_index;
+        size_t offset;
+
+        friend consteval bool operator==(const prop_info& a, const prop_info& b) noexcept
+        {
+            return a.underlying_type == b.underlying_type && a.view_index == b.view_index && a.offset == b.offset;
+        }
+    };
+
+    consteval prop_info get_nested_prop(meta_info, meta_info, size_t = 0zu);
+}
 consteval bool is_table_layout_like(meta_info);
 
-template<class T>
+template <class T>
 concept TableLayoutLike = is_table_layout_like(^^T);
 
 struct flatten_t {};
@@ -36,10 +49,10 @@ struct rename
 struct handled {};
 struct vacuumed {};
 
-template<class T>
+template <class T>
 concept TableMetadatum = (^^T == ^^handled) || (^^T == ^^vacuumed);
 
-template<TableMetadatum... Specs> requires (is_set({ ^^Specs... }))
+template <TableMetadatum... Specs> requires (is_set({ ^^Specs... }))
 struct table_metadata
 {
 public:
@@ -47,14 +60,14 @@ public:
     static constexpr bool is_vacuumed = is_in_types(^^vacuumed, { ^^Specs... });
 };
 
-template<class T>
+template <class T>
 concept TableMetadata = (is_template_of(^^T, ^^table_metadata));
 
 #define _VQL_TRAIT_SUFFIX(_trait_func) \
 noexcept((std::meta::is_nothrow_##_trait_func##_type(^^Layout))) \
 requires (std::meta::is_##_trait_func##_type(^^Layout))
 
-template<TableLayoutLike Layout, TableMetadata Metadata = table_metadata<>>
+template <TableLayoutLike Layout, TableMetadata Metadata = table_metadata<>>
 class table
 {
     static constexpr auto layout_members = std::define_static_array(detail::collect_members_for(^^Layout));
@@ -65,7 +78,7 @@ public:
     using layout = Layout;
     using metadata = Metadata;
 
-    template<typename T, size_t Index>
+    template <typename T, size_t Index>
     class column_view
     {
         static constexpr size_t s_offset = 16zu + Index * sizeof(column_view);
@@ -139,6 +152,7 @@ private:
     }
     static constexpr auto view_members = std::define_static_array(nonstatic_data_members_of(^^column_views, std::meta::access_context::current()));
     static constexpr size_t size = view_members.size();
+    static consteval detail::prop_info get_prop(meta_info);
 
 public:
     explicit table(size_t=1zu);
@@ -173,6 +187,16 @@ public:
     void clear() noexcept;
     void reserve(size_t);
     void shrink_to_fit();
+
+    template <Property P> auto begin() noexcept;
+    template <Property P> auto cbegin() noexcept;
+    template <Property P> auto rbegin() noexcept;
+    template <Property P> auto crbegin() noexcept;
+
+    template <Property P> auto end() noexcept;
+    template <Property P> auto cend() noexcept;
+    template <Property P> auto rend() noexcept;
+    template <Property P> auto crend() noexcept;
 
 private:
     size_t m_capacity;

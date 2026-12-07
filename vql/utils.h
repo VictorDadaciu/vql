@@ -13,10 +13,10 @@ using meta_infos = std::vector<meta_info>;
 
 struct null_type final {};
 
-template<typename T>
+template <typename T>
 struct debug_type;
 
-template<typename... Ts>
+template <typename... Ts>
 struct typelist { static constexpr size_t count = sizeof...(Ts); };
 
 static constexpr size_t cache_line_size = 64zu;
@@ -26,7 +26,7 @@ consteval bool are_unique(std::vector<size_t>);
 constexpr size_t next_power_of_2(size_t);
 constexpr bool is_power_of_2(size_t);
 
-template<size_t Alignment = cache_line_size> requires (is_power_of_2(Alignment))
+template <size_t Alignment = cache_line_size> requires (is_power_of_2(Alignment))
 constexpr size_t next_multiple_of_power_of_2(size_t);
 
 consteval bool has_physical_size(meta_info);
@@ -35,6 +35,7 @@ consteval bool is_in_types(meta_info, meta_infos);
 consteval bool is_descendent_of(meta_info, meta_info);
 consteval bool is_nested_in(meta_info, meta_info);
 consteval bool is_set(meta_infos);
+consteval bool are_convertible_types(meta_info, meta_info);
 
 consteval meta_info base_of(meta_info, size_t=0zu);
 
@@ -68,7 +69,7 @@ namespace detail
 }
 
 using aligned_bytes = std::unique_ptr<std::byte, detail::aligned_deleter>;
-template<size_t Alignment = cache_line_size> requires (is_power_of_2(Alignment))
+template <size_t Alignment = cache_line_size> requires (is_power_of_2(Alignment))
 inline aligned_bytes allocate_aligned_bytes(size_t byte_size)
 {
     assert(byte_size > 0zu);

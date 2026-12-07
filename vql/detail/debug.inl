@@ -6,7 +6,7 @@ namespace vql::debug
 {
 namespace detail
 {
-    std::string pretty_type(const std::string& type)
+    inline std::string pretty_type(const std::string& type)
     {
         if (type == "std::__cxx11::basic_string<char>")
             return "std::string";
@@ -16,7 +16,7 @@ namespace detail
     }
 }
 
-template<typename T> requires (is_template_of(^^T, ^^table))
+template <typename T> requires (is_template_of(^^T, ^^table))
 void print()
 {
     std::println("{}", std::meta::display_string_of(^^T));

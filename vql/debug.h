@@ -4,7 +4,7 @@
 
 namespace vql::debug
 {
-template<typename T> requires (is_template_of(^^T, ^^table))
+template <typename T> requires (is_template_of(^^T, ^^table))
 inline void print();
 }
 

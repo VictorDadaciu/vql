@@ -99,7 +99,7 @@ consteval meta_infos make_pointers(auto columns_array)
     return column_pointers;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 consteval size_t table<TableDescriptors...>::flat_property_index(meta_info r, std::vector<size_t> exclude)
 {
     size_t flat_index = properties_array.size();
@@ -124,7 +124,7 @@ consteval size_t table<TableDescriptors...>::flat_property_index(meta_info r, st
     return flat_index;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 consteval table<TableDescriptors...>::property_location table<TableDescriptors...>::property_location_from_flat_index(size_t flat_index)
 {
     size_t current_flat_index = 0;
@@ -139,7 +139,7 @@ consteval table<TableDescriptors...>::property_location table<TableDescriptors..
     throw std::meta::exception("Invalid flat index provided", ^^table, std::source_location::current());
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 consteval meta_info table<TableDescriptors...>::get_selection_indices(meta_infos props)
 {
     if (props.size() == 0)
@@ -159,7 +159,7 @@ consteval meta_info table<TableDescriptors...>::get_selection_indices(meta_infos
     return substitute(^^std::index_sequence, ret);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 consteval bool table<TableDescriptors...>::is_label_of(meta_info label)
 {
     for (meta_info table_label : labels_array)
@@ -168,7 +168,7 @@ consteval bool table<TableDescriptors...>::is_label_of(meta_info label)
     return false;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 consteval bool table<TableDescriptors...>::matches_labels(meta_infos labels)
 {
     for (meta_info label : labels)
@@ -177,7 +177,7 @@ consteval bool table<TableDescriptors...>::matches_labels(meta_infos labels)
     return true;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 consteval bool table<TableDescriptors...>::contains_labels(meta_infos labels)
 {
     for (meta_info label : labels)
@@ -186,8 +186,8 @@ consteval bool table<TableDescriptors...>::contains_labels(meta_infos labels)
     return false;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
-template<Selection S>
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <Selection S>
 constexpr bool table<TableDescriptors...>::matches() noexcept
 {
     using Ls = S::labels_list;
@@ -196,8 +196,8 @@ constexpr bool table<TableDescriptors...>::matches() noexcept
         get_selection_indices(std::meta::template_arguments_of(std::meta::dealias(^^Ps))) != ^^null_type;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
-template<Selection S>
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <Selection S>
 constexpr bool table<TableDescriptors...>::contains() noexcept
 {
     using Ls = S::labels_list;
@@ -206,14 +206,14 @@ constexpr bool table<TableDescriptors...>::contains() noexcept
         get_selection_indices(std::meta::template_arguments_of(std::meta::dealias(^^Ps))) == ^^null_type;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::sheet::sheet(size_t initial_capacity) : m_capacity(initial_capacity), m_count(0zu)
 {
     assert(initial_capacity > 0zu);
     allocate_and_initialize_views();
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::sheet::sheet(const sheet& other) requires (std::copyable<TableDescriptors> && ...) : m_capacity(other.m_capacity), m_count(other.m_count)
 {
     allocate_and_initialize_views();
@@ -221,14 +221,14 @@ table<TableDescriptors...>::sheet::sheet(const sheet& other) requires (std::copy
         std::uninitialized_copy_n(std::get<i>(other.m_views), m_count, std::get<i>(m_views));
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::sheet::sheet(sheet&& other) :
     m_views(std::move(other.m_views)),
     m_capacity(std::move(other.m_capacity)),
     m_count(std::move(other.m_count)),
     m_data(std::move(other.m_data)) {}
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::sheet& table<TableDescriptors...>::sheet::operator=(const sheet& other)  requires (std::copyable<TableDescriptors> && ...)
 {
     m_capacity = other.m_capacity;
@@ -240,7 +240,7 @@ table<TableDescriptors...>::sheet& table<TableDescriptors...>::sheet::operator=(
     return *this;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::sheet& table<TableDescriptors...>::sheet::operator=(sheet&& other)
 {
     m_views = std::move(other.m_views);
@@ -250,7 +250,7 @@ table<TableDescriptors...>::sheet& table<TableDescriptors...>::sheet::operator=(
     return *this;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::set(size_t i, const table<TableDescriptors...>::row& r) noexcept requires (std::copyable<TableDescriptors> && ...)
 {
     assert(i < m_count);
@@ -258,7 +258,7 @@ void table<TableDescriptors...>::sheet::set(size_t i, const table<TableDescripto
         std::get<i>(m_views)[i] = std::get<i>(r.m_cols);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::set(size_t i, table<TableDescriptors...>::row&& r) noexcept
 {
     assert(i < m_count);
@@ -266,7 +266,7 @@ void table<TableDescriptors...>::sheet::set(size_t i, table<TableDescriptors...>
         std::get<i>(m_views)[i] = std::move(std::get<i>(r.m_cols));
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::set(size_t at, const table<TableDescriptors...>::sheet& other) noexcept requires (std::copyable<TableDescriptors> && ...)
 {
     assert(at + other.m_count <= m_count);
@@ -274,7 +274,7 @@ void table<TableDescriptors...>::sheet::set(size_t at, const table<TableDescript
         std::copy_n(std::get<i>(other.m_views), other.m_count, std::get<i>(m_views) + at);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::set(size_t at, table<TableDescriptors...>::sheet&& other) noexcept
 {
     assert(at + other.m_count <= m_count);
@@ -282,7 +282,7 @@ void table<TableDescriptors...>::sheet::set(size_t at, table<TableDescriptors...
         std::copy_n(std::make_move_iterator(std::get<i>(other.m_views)), other.m_count, std::get<i>(m_views) + at);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::push_back()
 {
     size_t ret = m_count++;
@@ -293,7 +293,7 @@ size_t table<TableDescriptors...>::sheet::push_back()
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::push_back(const table<TableDescriptors...>::row& r) requires (std::copyable<TableDescriptors> && ...)
 {
     size_t ret = m_count++;
@@ -304,7 +304,7 @@ size_t table<TableDescriptors...>::sheet::push_back(const table<TableDescriptors
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::push_back(table<TableDescriptors...>::row&& r)
 {
     size_t ret = m_count++;
@@ -315,7 +315,7 @@ size_t table<TableDescriptors...>::sheet::push_back(table<TableDescriptors...>::
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::append(size_t n)
 {
     assert(n > 0);
@@ -329,7 +329,7 @@ size_t table<TableDescriptors...>::sheet::append(size_t n)
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::append(size_t n, const table<TableDescriptors...>::row& r) requires (std::copyable<TableDescriptors> && ...)
 {
     assert(n > 0);
@@ -344,7 +344,7 @@ size_t table<TableDescriptors...>::sheet::append(size_t n, const table<TableDesc
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::append(const table<TableDescriptors...>::sheet& other) requires (std::copyable<TableDescriptors> && ...)
 {
     size_t new_count = m_count + other.m_count;
@@ -357,7 +357,7 @@ size_t table<TableDescriptors...>::sheet::append(const table<TableDescriptors...
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::append(table<TableDescriptors...>::sheet&& other)
 {
     size_t new_count = m_count + other.m_count;
@@ -370,7 +370,7 @@ size_t table<TableDescriptors...>::sheet::append(table<TableDescriptors...>::she
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::clear() noexcept
 {
     template for (constexpr size_t i : std::views::iota(0zu, columns_list::count))
@@ -380,14 +380,14 @@ void table<TableDescriptors...>::sheet::clear() noexcept
     m_capacity = 1zu;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::reserve(size_t new_capacity)
 {
     if (new_capacity > m_capacity)
         reallocate(new_capacity);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::allocate_and_initialize_views()
 {
     std::array<size_t, blocks_count> sizes{};
@@ -407,7 +407,7 @@ void table<TableDescriptors...>::sheet::allocate_and_initialize_views()
     }
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::sheet::reallocate(size_t new_capacity)
 {
     sheet new_sheet(new_capacity);
@@ -418,14 +418,14 @@ void table<TableDescriptors...>::sheet::reallocate(size_t new_capacity)
     m_capacity = new_capacity;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::sheet::calculate_new_capacity_for(size_t needed) const noexcept
 {
     assert(m_capacity < needed);
     return next_power_of_2(needed);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::db_sheet::db_sheet(size_t initial_capacity)
 {
     assert(initial_capacity > 0zu);
@@ -433,7 +433,7 @@ table<TableDescriptors...>::db_sheet::db_sheet(size_t initial_capacity)
     allocate_and_initialize_views();
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::push_back()
 {
     size_t ret = m_count++;
@@ -446,7 +446,7 @@ size_t table<TableDescriptors...>::db_sheet::push_back()
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::push_back(const table<TableDescriptors...>::row& r) requires (std::copyable<TableDescriptors> && ...)
 {
     size_t ret = m_count++;
@@ -459,7 +459,7 @@ size_t table<TableDescriptors...>::db_sheet::push_back(const table<TableDescript
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::push_back(table<TableDescriptors...>::row&& r)
 {
     size_t ret = m_count++;
@@ -472,7 +472,7 @@ size_t table<TableDescriptors...>::db_sheet::push_back(table<TableDescriptors...
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::append(size_t n)
 {
     assert(n > 0);
@@ -488,7 +488,7 @@ size_t table<TableDescriptors...>::db_sheet::append(size_t n)
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::append(size_t n, const table<TableDescriptors...>::row& r) requires (std::copyable<TableDescriptors> && ...)
 {
     assert(n > 0);
@@ -505,7 +505,7 @@ size_t table<TableDescriptors...>::db_sheet::append(size_t n, const table<TableD
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::append(const table<TableDescriptors...>::sheet& other) requires (std::copyable<TableDescriptors> && ...)
 {
     size_t new_count = m_count + other.m_count;
@@ -520,7 +520,7 @@ size_t table<TableDescriptors...>::db_sheet::append(const table<TableDescriptors
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::append(table<TableDescriptors...>::sheet&& other)
 {
     size_t new_count = m_count + other.m_count;
@@ -535,14 +535,14 @@ size_t table<TableDescriptors...>::db_sheet::append(table<TableDescriptors...>::
     return old_count;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 bool table<TableDescriptors...>::db_sheet::will_be_removed(size_t i) const noexcept
 {
     assert(i < m_count);
     return m_internal_data.remove_flag[i];
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::remove(size_t i) noexcept
 {
     assert(i < m_count);
@@ -550,7 +550,7 @@ void table<TableDescriptors...>::db_sheet::remove(size_t i) noexcept
     m_internal_data.row_has_been_removed = true;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::remove(size_t from, size_t to) noexcept
 {
     size_t n = to - from;
@@ -559,7 +559,7 @@ void table<TableDescriptors...>::db_sheet::remove(size_t from, size_t to) noexce
     m_internal_data.row_has_been_removed = true;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::vacuum() noexcept
 {
     if (!m_internal_data.row_has_been_removed)
@@ -568,28 +568,28 @@ void table<TableDescriptors...>::db_sheet::vacuum() noexcept
     m_internal_data.row_has_been_removed = false;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::clear() noexcept
 {
     sheet::clear();
     m_internal_data.clear();
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::reserve(size_t new_capacity)
 {
     if (new_capacity > m_capacity)
         reallocate(new_capacity);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 bool table<TableDescriptors...>::db_sheet::handle_valid(const handle& h) noexcept
 {
     assert(h.data_index < m_internal_data.handle_datas.size());
     return h.generation == m_internal_data.handle_datas[h.data_index].generation;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 handle table<TableDescriptors...>::db_sheet::handle_from(size_t i)
 {
     assert(i < m_count);
@@ -609,7 +609,7 @@ handle table<TableDescriptors...>::db_sheet::handle_from(size_t i)
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 table<TableDescriptors...>::index table<TableDescriptors...>::db_sheet::index_from(const handle& h) noexcept
 {
     assert(h.data_index < m_internal_data.handle_datas.size());
@@ -618,7 +618,7 @@ table<TableDescriptors...>::index table<TableDescriptors...>::db_sheet::index_fr
         index(std::numeric_limits<size_t>::max());
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::allocate_and_initialize_views()
 {
     std::array<size_t, blocks_count + 2> sizes{};
@@ -643,7 +643,7 @@ void table<TableDescriptors...>::db_sheet::allocate_and_initialize_views()
     m_internal_data.remove_flag = reinterpret_cast<bool*>(block);
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::reallocate(size_t new_capacity)
 {
     db_sheet new_sheet(new_capacity);
@@ -657,7 +657,7 @@ void table<TableDescriptors...>::db_sheet::reallocate(size_t new_capacity)
     m_capacity = new_capacity;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::vacuum_helper() noexcept
 {
     size_t l = 0;
@@ -692,7 +692,7 @@ size_t table<TableDescriptors...>::db_sheet::vacuum_helper() noexcept
     }
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::internal_data::invalidate_handle(size_t row_index) noexcept
 {
     size_t handle_data_index = handle_data_indices[row_index];
@@ -703,7 +703,7 @@ void table<TableDescriptors...>::db_sheet::internal_data::invalidate_handle(size
     ++handle_datas[handle_data_index].generation;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::internal_data::refresh_handle(size_t row_index) noexcept
 {
     size_t handle_data_index = handle_data_indices[row_index];
@@ -712,7 +712,7 @@ void table<TableDescriptors...>::db_sheet::internal_data::refresh_handle(size_t 
     handle_datas[handle_data_index].row_index = row_index;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 size_t table<TableDescriptors...>::db_sheet::internal_data::get_free_handle_data_index()
 {
     if (free_handle_data_index == std::numeric_limits<size_t>::max())
@@ -726,7 +726,7 @@ size_t table<TableDescriptors...>::db_sheet::internal_data::get_free_handle_data
     return ret;
 }
 
-template<TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
+template <TableDescriptor... TableDescriptors> requires (sizeof...(TableDescriptors) > 0)
 void table<TableDescriptors...>::db_sheet::internal_data::clear() noexcept
 {
     handle_datas.clear();
@@ -734,7 +734,7 @@ void table<TableDescriptors...>::db_sheet::internal_data::clear() noexcept
     row_has_been_removed = false;
 }
 
-template<Table... Tables> requires (sizeof...(Tables) > 0)
+template <Table... Tables> requires (sizeof...(Tables) > 0)
 consteval size_t database<Tables...>::index_of_table(meta_info r)
 {
     for (size_t i = 0zu; i < tables_array.size(); ++i)

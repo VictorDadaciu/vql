@@ -11,7 +11,17 @@ public:
 
     void alloc_aligned_bytes()
     {
-        vql::aligned_bytes bytes = vql::allocate_aligned_bytes(64);
+        for (size_t i = 0zu; i < 100zu; ++i)
+        {
+            {
+                vql::aligned_bytes bytes = vql::allocate_aligned_bytes(64);
+                VTL_EQUALS(reinterpret_cast<std::intptr_t>(bytes.get()) % 64, 0l);
+            }
+            {
+                vql::aligned_bytes bytes = vql::allocate_aligned_bytes(65);
+                VTL_EQUALS(reinterpret_cast<std::intptr_t>(bytes.get()) % 64, 0l);
+            }
+        }
     }
 };
 

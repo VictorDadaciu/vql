@@ -9,7 +9,7 @@ consteval bool is_label(meta_info base)
     {
         base = base_of(base);
         if (base == ^^null_type) return false;
-        else if (base == ^^label_root_t) return true;
+        else if (base == ^^label_root) return true;
     } while(true);
     return false;
 }

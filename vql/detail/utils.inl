@@ -11,7 +11,7 @@ consteval bool are_unique(const std::vector<size_t>& nums)
     return true;
 }
 
-template<size_t PowerOf2> requires (is_power_of_2(PowerOf2))
+template <size_t PowerOf2> requires (is_power_of_2(PowerOf2))
 constexpr size_t next_multiple_of_power_of_2(size_t x)
 {
     return (x + PowerOf2 - 1) & -PowerOf2;
@@ -88,6 +88,11 @@ consteval bool is_set(meta_infos types)
             if (types[i] == types[j])
                 return false;
     return true;
+}
+
+consteval bool are_convertible_types(meta_info a, meta_info b)
+{
+    return is_convertible_type(a, b) && is_convertible_type(b, a);
 }
 
 consteval meta_info base_of(meta_info r, size_t index)

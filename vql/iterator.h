@@ -7,7 +7,7 @@ namespace vql
 {
 namespace detail
 {
-    template<typename T, size_t Stride> requires (Stride >= sizeof(T))
+    template <typename T, size_t Stride> requires (Stride >= sizeof(T))
     class iterator_base
     {
     public:
@@ -18,6 +18,7 @@ namespace detail
         using value_type = T;
         using pointer = value_type*;
         using reference = value_type&;
+        using byte_pointer = std::conditional_t<!std::is_const_v<T>, std::byte*, const std::byte*>;
 
         iterator_base(pointer ptr=nullptr) noexcept : m_it(ptr) {};
         iterator_base(const iterator_base& other) noexcept : m_it(other.m_it) {}
@@ -42,7 +43,7 @@ namespace detail
         pointer m_it;
     };
 
-    template<typename T, size_t Stride> requires (Stride >= sizeof(T))
+    template <typename T, size_t Stride> requires (Stride >= sizeof(T))
     class forward_iterator_base : public iterator_base<T, Stride>
     {
     public:
@@ -54,12 +55,13 @@ namespace detail
         using value_type = base::value_type;
         using pointer = base::pointer;
         using reference = base::reference;
+        using byte_pointer = base::byte_pointer;
 
     protected:
         pointer _add(difference_type i) const
         {
             if constexpr (contiguous) return m_it + i;
-            else return reinterpret_cast<pointer>(reinterpret_cast<std::byte*>(m_it) + i * Stride);
+            else return reinterpret_cast<pointer>(reinterpret_cast<byte_pointer>(m_it) + i * Stride);
         }
 
     public:
@@ -86,7 +88,7 @@ namespace detail
         using base::m_it;
     };
 
-    template<typename T, size_t Stride> requires (Stride >= sizeof(T))
+    template <typename T, size_t Stride> requires (Stride >= sizeof(T))
     class reverse_iterator_base : public iterator_base<T, Stride>
     {
     public:
@@ -98,12 +100,13 @@ namespace detail
         using value_type = base::value_type;
         using pointer = base::pointer;
         using reference = base::reference;
+        using byte_pointer = base::byte_pointer;
 
     protected:
         pointer _add(difference_type i) const
         {
             if constexpr (contiguous) return m_it - i;
-            else return reinterpret_cast<pointer>(reinterpret_cast<std::byte*>(m_it) - i * Stride);
+            else return reinterpret_cast<pointer>(reinterpret_cast<byte_pointer>(m_it) - i * Stride);
         }
 
     public:
@@ -131,12 +134,12 @@ namespace detail
     };
 }
 
-template<typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
+template <typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
 using iterator = detail::forward_iterator_base<T, Stride>;
-template<typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
+template <typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
 using const_iterator = detail::forward_iterator_base<const T, Stride>;
-template<typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
+template <typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
 using reverse_iterator = detail::reverse_iterator_base<T, Stride>;
-template<typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
+template <typename T, size_t Stride = sizeof(T)> requires (Stride >= sizeof(T))
 using const_reverse_iterator = detail::reverse_iterator_base<const T, Stride>;
 }

@@ -62,6 +62,16 @@ struct nontrivial
     size_t x;
 };
 
+struct vec3
+{
+    float x, y, z;
+
+    friend bool operator==(const vec3& a, const vec3& b) noexcept
+    {
+        return a.x == b.x && a.y == b.y && a.z == b.z;
+    }
+};
+
 static_assert(!std::is_trivially_copy_constructible_v<nontrivial>);
 static_assert(!std::is_trivially_move_constructible_v<nontrivial>);
 
@@ -113,6 +123,20 @@ struct suite_helper<T*>
     }
 
     inline static bool equals(const T* a, const T* b)
+    {
+        return a == b;
+    }
+};
+
+template<>
+struct suite_helper<vec3>
+{
+    inline static std::string to_string(const vec3& v)
+    {
+        return std::format("({}, {}, {})", v.x, v.y, v.z);
+    }
+
+    inline static bool equals(const vec3& a, const vec3& b)
     {
         return a == b;
     }

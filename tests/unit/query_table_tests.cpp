@@ -95,272 +95,186 @@ struct query_table_tests : vtl::suite
     void query_simple_root_property()
     {
         vql::table<enemy> enemies(50zu, enemy{});
-        // aura
         {
-            {
-                vql::iterator<float> it = enemies.begin<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.begin());
-            }
-            {
-                vql::const_iterator<float> it = enemies.cbegin<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.cbegin());
-            }
-            {
-                vql::reverse_iterator<float> it = enemies.rbegin<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.rbegin());
-            }
-            {
-                vql::const_reverse_iterator<float> it = enemies.crbegin<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.crbegin());
-            }
-            {
-                vql::iterator<float> it = enemies.end<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.end());
-            }
-            {
-                vql::const_iterator<float> it = enemies.cend<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.cend());
-            }
-            {
-                vql::reverse_iterator<float> it = enemies.rend<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.rend());
-            }
-            {
-                vql::const_reverse_iterator<float> it = enemies.crend<props::aura>();
-                VTL_EQUALS(&it, &enemies.views.auras.crend());
-            }
-            for (auto it = enemies.begin<props::aura>(); it != enemies.end<props::aura>(); ++it)
+            auto aura_v = enemies.view<props::aura>();
+            VTL_EQUALS(&aura_v.begin(), &enemies.views.auras.begin());
+            VTL_EQUALS(&aura_v.cbegin(), &enemies.views.auras.cbegin());
+            VTL_EQUALS(&aura_v.rbegin(), &enemies.views.auras.rbegin());
+            VTL_EQUALS(&aura_v.crbegin(), &enemies.views.auras.crbegin());
+            VTL_EQUALS(&aura_v.end(), &enemies.views.auras.end());
+            VTL_EQUALS(&aura_v.cend(), &enemies.views.auras.cend());
+            VTL_EQUALS(&aura_v.rend(), &enemies.views.auras.rend());
+            VTL_EQUALS(&aura_v.crend(), &enemies.views.auras.crend());
+
+            for (auto it = aura_v.begin(); it != aura_v.end(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.cbegin<props::aura>(); it != enemies.cend<props::aura>(); ++it)
+            for (auto it = aura_v.cbegin(); it != aura_v.cend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.rbegin<props::aura>(); it != enemies.rend<props::aura>(); ++it)
+            for (auto it = aura_v.rbegin(); it != aura_v.rend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.crbegin<props::aura>(); it != enemies.crend<props::aura>(); ++it)
+            for (auto it = aura_v.crbegin(); it != aura_v.crend(); ++it)
                 VTL_EQUALS(*it, 0.f);
             for (float f : enemies.views.auras)
                 VTL_EQUALS(f, 0.f);
 
-            for (auto it = enemies.begin<props::aura>(); it != enemies.end<props::aura>(); ++it)
-                *it = 3.f;
-            for (auto it = enemies.begin<props::aura>(); it != enemies.end<props::aura>(); ++it)
+            for (float& a : aura_v)
+                a = 3.f;
+            for (auto it = aura_v.begin(); it != aura_v.end(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.cbegin<props::aura>(); it != enemies.cend<props::aura>(); ++it)
+            for (auto it = aura_v.cbegin(); it != aura_v.cend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.rbegin<props::aura>(); it != enemies.rend<props::aura>(); ++it)
+            for (auto it = aura_v.rbegin(); it != aura_v.rend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.crbegin<props::aura>(); it != enemies.crend<props::aura>(); ++it)
+            for (auto it = aura_v.crbegin(); it != aura_v.crend(); ++it)
                 VTL_EQUALS(*it, 3.f);
             for (float f : enemies.views.auras)
                 VTL_EQUALS(f, 3.f);
         }
-        // armor
         {
-            {
-                vql::iterator<float> it = enemies.begin<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.begin());
-            }
-            {
-                vql::const_iterator<float> it = enemies.cbegin<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.cbegin());
-            }
-            {
-                vql::reverse_iterator<float> it = enemies.rbegin<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.rbegin());
-            }
-            {
-                vql::const_reverse_iterator<float> it = enemies.crbegin<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.crbegin());
-            }
-            {
-                vql::iterator<float> it = enemies.end<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.end());
-            }
-            {
-                vql::const_iterator<float> it = enemies.cend<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.cend());
-            }
-            {
-                vql::reverse_iterator<float> it = enemies.rend<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.rend());
-            }
-            {
-                vql::const_reverse_iterator<float> it = enemies.crend<props::armor>();
-                VTL_EQUALS(&it, &enemies.views.armors.crend());
-            }
-            for (auto it = enemies.begin<props::armor>(); it != enemies.end<props::armor>(); ++it)
+            auto armor_v = enemies.view<props::armor>();
+            VTL_EQUALS(&armor_v.begin(), &enemies.views.armors.begin());
+            VTL_EQUALS(&armor_v.cbegin(), &enemies.views.armors.cbegin());
+            VTL_EQUALS(&armor_v.rbegin(), &enemies.views.armors.rbegin());
+            VTL_EQUALS(&armor_v.crbegin(), &enemies.views.armors.crbegin());
+            VTL_EQUALS(&armor_v.end(), &enemies.views.armors.end());
+            VTL_EQUALS(&armor_v.cend(), &enemies.views.armors.cend());
+            VTL_EQUALS(&armor_v.rend(), &enemies.views.armors.rend());
+            VTL_EQUALS(&armor_v.crend(), &enemies.views.armors.crend());
+
+            for (auto it = armor_v.begin(); it != armor_v.end(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.cbegin<props::armor>(); it != enemies.cend<props::armor>(); ++it)
+            for (auto it = armor_v.cbegin(); it != armor_v.cend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.rbegin<props::armor>(); it != enemies.rend<props::armor>(); ++it)
+            for (auto it = armor_v.rbegin(); it != armor_v.rend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.crbegin<props::armor>(); it != enemies.crend<props::armor>(); ++it)
+            for (auto it = armor_v.crbegin(); it != armor_v.crend(); ++it)
                 VTL_EQUALS(*it, 0.f);
             for (float f : enemies.views.armors)
                 VTL_EQUALS(f, 0.f);
 
-            for (auto it = enemies.begin<props::armor>(); it != enemies.end<props::armor>(); ++it)
-                *it = 3.f;
-            for (auto it = enemies.begin<props::armor>(); it != enemies.end<props::armor>(); ++it)
+            for (float& a : armor_v)
+                a = 3.f;
+            for (auto it = armor_v.begin(); it != armor_v.end(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.cbegin<props::armor>(); it != enemies.cend<props::armor>(); ++it)
+            for (auto it = armor_v.cbegin(); it != armor_v.cend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.rbegin<props::armor>(); it != enemies.rend<props::armor>(); ++it)
+            for (auto it = armor_v.rbegin(); it != armor_v.rend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.crbegin<props::armor>(); it != enemies.crend<props::armor>(); ++it)
+            for (auto it = armor_v.crbegin(); it != armor_v.crend(); ++it)
                 VTL_EQUALS(*it, 3.f);
             for (float f : enemies.views.armors)
                 VTL_EQUALS(f, 3.f);
         }
         {
-            VTL_ASSERT(&enemies.begin<props::aura>()   != &enemies.begin<props::armor>());
-            VTL_ASSERT(&enemies.cbegin<props::aura>()  != &enemies.cbegin<props::armor>());
-            VTL_ASSERT(&enemies.rbegin<props::aura>()  != &enemies.rbegin<props::armor>());
-            VTL_ASSERT(&enemies.crbegin<props::aura>() != &enemies.crbegin<props::armor>());
-            VTL_ASSERT(&enemies.end<props::aura>()     != &enemies.end<props::armor>());
-            VTL_ASSERT(&enemies.cend<props::aura>()    != &enemies.cend<props::armor>());
-            VTL_ASSERT(&enemies.rend<props::aura>()    != &enemies.rend<props::armor>());
-            VTL_ASSERT(&enemies.crend<props::aura>()   != &enemies.crend<props::armor>());
-            VTL_EQUALS(&enemies.begin<props::aura>(),   &enemies.begin<props::resistance>());
-            VTL_EQUALS(&enemies.cbegin<props::aura>(),  &enemies.cbegin<props::resistance>());
-            VTL_EQUALS(&enemies.rbegin<props::aura>(),  &enemies.rbegin<props::resistance>());
-            VTL_EQUALS(&enemies.crbegin<props::aura>(), &enemies.crbegin<props::resistance>());
-            VTL_EQUALS(&enemies.end<props::aura>(),     &enemies.end<props::resistance>());
-            VTL_EQUALS(&enemies.cend<props::aura>(),    &enemies.cend<props::resistance>());
-            VTL_EQUALS(&enemies.rend<props::aura>(),    &enemies.rend<props::resistance>());
-            VTL_EQUALS(&enemies.crend<props::aura>(),   &enemies.crend<props::resistance>());
+            auto aura_v = enemies.view<props::aura>();
+            auto armor_v = enemies.view<props::armor>();
+            VTL_ASSERT(&aura_v.begin()   != &armor_v.begin());
+            VTL_ASSERT(&aura_v.cbegin()  != &armor_v.cbegin());
+            VTL_ASSERT(&aura_v.rbegin()  != &armor_v.rbegin());
+            VTL_ASSERT(&aura_v.crbegin() != &armor_v.crbegin());
+            VTL_ASSERT(&aura_v.end()     != &armor_v.end());
+            VTL_ASSERT(&aura_v.cend()    != &armor_v.cend());
+            VTL_ASSERT(&aura_v.rend()    != &armor_v.rend());
+            VTL_ASSERT(&aura_v.crend()   != &armor_v.crend());
+
+            auto res_v = enemies.view<props::resistance>();
+            VTL_EQUALS(&aura_v.begin(),   &res_v.begin());
+            VTL_EQUALS(&aura_v.cbegin(),  &res_v.cbegin());
+            VTL_EQUALS(&aura_v.rbegin(),  &res_v.rbegin());
+            VTL_EQUALS(&aura_v.crbegin(), &res_v.crbegin());
+            VTL_EQUALS(&aura_v.end(),     &res_v.end());
+            VTL_EQUALS(&aura_v.cend(),    &res_v.cend());
+            VTL_EQUALS(&aura_v.rend(),    &res_v.rend());
+            VTL_EQUALS(&aura_v.crend(),   &res_v.crend());
         }
     }
 
     void query_flattened_root_property()
     {
         vql::table<enemy> enemies(50zu, enemy{});
-        // pos3
         {
-            {
-                vql::iterator<vec3> it = enemies.begin<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.begin());
-            }
-            {
-                vql::const_iterator<vec3> it = enemies.cbegin<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.cbegin());
-            }
-            {
-                vql::reverse_iterator<vec3> it = enemies.rbegin<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.rbegin());
-            }
-            {
-                vql::const_reverse_iterator<vec3> it = enemies.crbegin<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.crbegin());
-            }
-            {
-                vql::iterator<vec3> it = enemies.end<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.end());
-            }
-            {
-                vql::const_iterator<vec3> it = enemies.cend<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.cend());
-            }
-            {
-                vql::reverse_iterator<vec3> it = enemies.rend<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.rend());
-            }
-            {
-                vql::const_reverse_iterator<vec3> it = enemies.crend<props::pos3>();
-                VTL_EQUALS(&it, &enemies.views.positions.crend());
-            }
-            for (auto it = enemies.begin<props::pos3>(); it != enemies.end<props::pos3>(); ++it)
+            auto pos_v = enemies.view<props::pos3>();
+            VTL_EQUALS(&pos_v.begin(), &enemies.views.positions.begin());
+            VTL_EQUALS(&pos_v.cbegin(), &enemies.views.positions.cbegin());
+            VTL_EQUALS(&pos_v.rbegin(), &enemies.views.positions.rbegin());
+            VTL_EQUALS(&pos_v.crbegin(), &enemies.views.positions.crbegin());
+            VTL_EQUALS(&pos_v.end(), &enemies.views.positions.end());
+            VTL_EQUALS(&pos_v.cend(), &enemies.views.positions.cend());
+            VTL_EQUALS(&pos_v.rend(), &enemies.views.positions.rend());
+            VTL_EQUALS(&pos_v.crend(), &enemies.views.positions.crend());
+
+            for (auto it = pos_v.begin(); it != pos_v.end(); ++it)
                 VTL_EQUALS(*it, vec3{});
-            for (auto it = enemies.cbegin<props::pos3>(); it != enemies.cend<props::pos3>(); ++it)
+            for (auto it = pos_v.cbegin(); it != pos_v.cend(); ++it)
                 VTL_EQUALS(*it, vec3{});
-            for (auto it = enemies.rbegin<props::pos3>(); it != enemies.rend<props::pos3>(); ++it)
+            for (auto it = pos_v.rbegin(); it != pos_v.rend(); ++it)
                 VTL_EQUALS(*it, vec3{});
-            for (auto it = enemies.crbegin<props::pos3>(); it != enemies.crend<props::pos3>(); ++it)
+            for (auto it = pos_v.crbegin(); it != pos_v.crend(); ++it)
                 VTL_EQUALS(*it, vec3{});
             for (vec3 f : enemies.views.positions)
                 VTL_EQUALS(f, vec3{});
 
             vec3 _3{3.f, 3.f, 3.f};
-            for (auto it = enemies.begin<props::pos3>(); it != enemies.end<props::pos3>(); ++it)
-                *it = _3;
-            for (auto it = enemies.begin<props::pos3>(); it != enemies.end<props::pos3>(); ++it)
+            for (vec3& v : pos_v)
+                v = _3;
+            for (auto it = pos_v.begin(); it != pos_v.end(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.cbegin<props::pos3>(); it != enemies.cend<props::pos3>(); ++it)
+            for (auto it = pos_v.cbegin(); it != pos_v.cend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.rbegin<props::pos3>(); it != enemies.rend<props::pos3>(); ++it)
+            for (auto it = pos_v.rbegin(); it != pos_v.rend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.crbegin<props::pos3>(); it != enemies.crend<props::pos3>(); ++it)
+            for (auto it = pos_v.crbegin(); it != pos_v.crend(); ++it)
                 VTL_EQUALS(*it, _3);
             for (vec3 f : enemies.views.positions)
                 VTL_EQUALS(f, _3);
         }
-        // vel3
         {
-            {
-                vql::iterator<vec3> it = enemies.begin<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.begin());
-            }
-            {
-                vql::const_iterator<vec3> it = enemies.cbegin<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.cbegin());
-            }
-            {
-                vql::reverse_iterator<vec3> it = enemies.rbegin<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.rbegin());
-            }
-            {
-                vql::const_reverse_iterator<vec3> it = enemies.crbegin<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.crbegin());
-            }
-            {
-                vql::iterator<vec3> it = enemies.end<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.end());
-            }
-            {
-                vql::const_iterator<vec3> it = enemies.cend<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.cend());
-            }
-            {
-                vql::reverse_iterator<vec3> it = enemies.rend<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.rend());
-            }
-            {
-                vql::const_reverse_iterator<vec3> it = enemies.crend<props::vel3>();
-                VTL_EQUALS(&it, &enemies.views.vels.crend());
-            }
-            for (auto it = enemies.begin<props::vel3>(); it != enemies.end<props::vel3>(); ++it)
+            auto vel_v = enemies.view<props::vel3>();
+            VTL_EQUALS(&vel_v.begin(), &enemies.views.vels.begin());
+            VTL_EQUALS(&vel_v.cbegin(), &enemies.views.vels.cbegin());
+            VTL_EQUALS(&vel_v.rbegin(), &enemies.views.vels.rbegin());
+            VTL_EQUALS(&vel_v.crbegin(), &enemies.views.vels.crbegin());
+            VTL_EQUALS(&vel_v.end(), &enemies.views.vels.end());
+            VTL_EQUALS(&vel_v.cend(), &enemies.views.vels.cend());
+            VTL_EQUALS(&vel_v.rend(), &enemies.views.vels.rend());
+            VTL_EQUALS(&vel_v.crend(), &enemies.views.vels.crend());
+
+            for (auto it = vel_v.begin(); it != vel_v.end(); ++it)
                 VTL_EQUALS(*it, vec3{});
-            for (auto it = enemies.cbegin<props::vel3>(); it != enemies.cend<props::vel3>(); ++it)
+            for (auto it = vel_v.cbegin(); it != vel_v.cend(); ++it)
                 VTL_EQUALS(*it, vec3{});
-            for (auto it = enemies.rbegin<props::vel3>(); it != enemies.rend<props::vel3>(); ++it)
+            for (auto it = vel_v.rbegin(); it != vel_v.rend(); ++it)
                 VTL_EQUALS(*it, vec3{});
-            for (auto it = enemies.crbegin<props::vel3>(); it != enemies.crend<props::vel3>(); ++it)
+            for (auto it = vel_v.crbegin(); it != vel_v.crend(); ++it)
                 VTL_EQUALS(*it, vec3{});
             for (vec3 f : enemies.views.vels)
                 VTL_EQUALS(f, vec3{});
 
             vec3 _3{3.f, 3.f, 3.f};
-            for (auto it = enemies.begin<props::vel3>(); it != enemies.end<props::vel3>(); ++it)
-                *it = _3;
-            for (auto it = enemies.begin<props::vel3>(); it != enemies.end<props::vel3>(); ++it)
+            for (vec3& v : vel_v)
+                v = _3;
+            for (auto it = vel_v.begin(); it != vel_v.end(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.cbegin<props::vel3>(); it != enemies.cend<props::vel3>(); ++it)
+            for (auto it = vel_v.cbegin(); it != vel_v.cend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.rbegin<props::vel3>(); it != enemies.rend<props::vel3>(); ++it)
+            for (auto it = vel_v.rbegin(); it != vel_v.rend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.crbegin<props::vel3>(); it != enemies.crend<props::vel3>(); ++it)
+            for (auto it = vel_v.crbegin(); it != vel_v.crend(); ++it)
                 VTL_EQUALS(*it, _3);
             for (vec3 f : enemies.views.vels)
                 VTL_EQUALS(f, _3);
         }
         {
-            VTL_ASSERT(&enemies.begin<props::pos3>()   != &enemies.begin<props::vel3>());
-            VTL_ASSERT(&enemies.cbegin<props::pos3>()  != &enemies.cbegin<props::vel3>());
-            VTL_ASSERT(&enemies.rbegin<props::pos3>()  != &enemies.rbegin<props::vel3>());
-            VTL_ASSERT(&enemies.crbegin<props::pos3>() != &enemies.crbegin<props::vel3>());
-            VTL_ASSERT(&enemies.end<props::pos3>()     != &enemies.end<props::vel3>());
-            VTL_ASSERT(&enemies.cend<props::pos3>()    != &enemies.cend<props::vel3>());
-            VTL_ASSERT(&enemies.rend<props::pos3>()    != &enemies.rend<props::vel3>());
-            VTL_ASSERT(&enemies.crend<props::pos3>()   != &enemies.crend<props::vel3>());
+            auto pos_v = enemies.view<props::pos3>();
+            auto vel_v = enemies.view<props::vel3>();
+            VTL_ASSERT(&pos_v.begin()   != &vel_v.begin());
+            VTL_ASSERT(&pos_v.cbegin()  != &vel_v.cbegin());
+            VTL_ASSERT(&pos_v.rbegin()  != &vel_v.rbegin());
+            VTL_ASSERT(&pos_v.crbegin() != &vel_v.crbegin());
+            VTL_ASSERT(&pos_v.end()     != &vel_v.end());
+            VTL_ASSERT(&pos_v.cend()    != &vel_v.cend());
+            VTL_ASSERT(&pos_v.rend()    != &vel_v.rend());
+            VTL_ASSERT(&pos_v.crend()   != &vel_v.crend());
         }
     }
 
@@ -368,61 +282,39 @@ struct query_table_tests : vtl::suite
     {
         vql::table<enemy> enemies(50zu, enemy{});
         {
-            {
-                vql::iterator<damage_types> it = enemies.begin<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.begin());
-            }
-            {
-                vql::const_iterator<damage_types> it = enemies.cbegin<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.cbegin());
-            }
-            {
-                vql::reverse_iterator<damage_types> it = enemies.rbegin<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.rbegin());
-            }
-            {
-                vql::const_reverse_iterator<damage_types> it = enemies.crbegin<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.crbegin());
-            }
-            {
-                vql::iterator<damage_types> it = enemies.end<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.end());
-            }
-            {
-                vql::const_iterator<damage_types> it = enemies.cend<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.cend());
-            }
-            {
-                vql::reverse_iterator<damage_types> it = enemies.rend<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.rend());
-            }
-            {
-                vql::const_reverse_iterator<damage_types> it = enemies.crend<props::damages>();
-                VTL_EQUALS(&it, &enemies.views.dmgs.crend());
-            }
-            for (auto it = enemies.begin<props::damages>(); it != enemies.end<props::damages>(); ++it)
+            auto dmgs_v = enemies.view<props::damages>();
+            VTL_EQUALS(&dmgs_v.begin(), &enemies.views.dmgs.begin());
+            VTL_EQUALS(&dmgs_v.cbegin(), &enemies.views.dmgs.cbegin());
+            VTL_EQUALS(&dmgs_v.rbegin(), &enemies.views.dmgs.rbegin());
+            VTL_EQUALS(&dmgs_v.crbegin(), &enemies.views.dmgs.crbegin());
+            VTL_EQUALS(&dmgs_v.end(), &enemies.views.dmgs.end());
+            VTL_EQUALS(&dmgs_v.cend(), &enemies.views.dmgs.cend());
+            VTL_EQUALS(&dmgs_v.rend(), &enemies.views.dmgs.rend());
+            VTL_EQUALS(&dmgs_v.crend(), &enemies.views.dmgs.crend());
+
+            for (auto it = dmgs_v.begin(); it != dmgs_v.end(); ++it)
                 VTL_EQUALS(*it, damage_types{});
-            for (auto it = enemies.cbegin<props::damages>(); it != enemies.cend<props::damages>(); ++it)
+            for (auto it = dmgs_v.cbegin(); it != dmgs_v.cend(); ++it)
                 VTL_EQUALS(*it, damage_types{});
-            for (auto it = enemies.rbegin<props::damages>(); it != enemies.rend<props::damages>(); ++it)
+            for (auto it = dmgs_v.rbegin(); it != dmgs_v.rend(); ++it)
                 VTL_EQUALS(*it, damage_types{});
-            for (auto it = enemies.crbegin<props::damages>(); it != enemies.crend<props::damages>(); ++it)
+            for (auto it = dmgs_v.crbegin(); it != dmgs_v.crend(); ++it)
                 VTL_EQUALS(*it, damage_types{});
-            for (damage_types f : enemies.views.dmgs)
+            for (const damage_types& f : enemies.views.dmgs)
                 VTL_EQUALS(f, damage_types{});
 
             damage_types _3{3.f, 3.f};
-            for (auto it = enemies.begin<props::damages>(); it != enemies.end<props::damages>(); ++it)
-                *it = _3;
-            for (auto it = enemies.begin<props::damages>(); it != enemies.end<props::damages>(); ++it)
+            for (damage_types& dmg : dmgs_v)
+                dmg = _3;
+            for (auto it = dmgs_v.begin(); it != dmgs_v.end(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.cbegin<props::damages>(); it != enemies.cend<props::damages>(); ++it)
+            for (auto it = dmgs_v.cbegin(); it != dmgs_v.cend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.rbegin<props::damages>(); it != enemies.rend<props::damages>(); ++it)
+            for (auto it = dmgs_v.rbegin(); it != dmgs_v.rend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (auto it = enemies.crbegin<props::damages>(); it != enemies.crend<props::damages>(); ++it)
+            for (auto it = dmgs_v.crbegin(); it != dmgs_v.crend(); ++it)
                 VTL_EQUALS(*it, _3);
-            for (damage_types f : enemies.views.dmgs)
+            for (const damage_types& f : enemies.views.dmgs)
                 VTL_EQUALS(f, _3);
         }
     }
@@ -430,140 +322,97 @@ struct query_table_tests : vtl::suite
     void query_nested_property()
     {
         vql::table<enemy> enemies(50zu, enemy{});
-        // magic
         {
-            {
-                vql::iterator<float, 8> it = enemies.begin<props::magical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[0].magic);
-            }
-            {
-                vql::const_iterator<float, 8> it = enemies.cbegin<props::magical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[0].magic));
-            }
-            {
-                vql::reverse_iterator<float, 8> it = enemies.rbegin<props::magical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[49].magic);
-            }
-            {
-                vql::const_reverse_iterator<float, 8> it = enemies.crbegin<props::magical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[49].magic));
-            }
-            {
-                vql::iterator<float, 8> it = enemies.end<props::magical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[49].magic + 2);
-            }
-            {
-                vql::const_iterator<float, 8> it = enemies.cend<props::magical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[49].magic + 2));
-            }
-            {
-                vql::reverse_iterator<float, 8> it = enemies.rend<props::magical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[0].magic - 2);
-            }
-            {
-                vql::const_reverse_iterator<float, 8> it = enemies.crend<props::magical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[0].magic - 2));
-            }
-            for (auto it = enemies.begin<props::magical_damage>(); it != enemies.end<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.cbegin<props::magical_damage>(); it != enemies.cend<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.rbegin<props::magical_damage>(); it != enemies.rend<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.crbegin<props::magical_damage>(); it != enemies.crend<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 0.f);
-            for (auto f : enemies.views.dmgs)
-                VTL_EQUALS(f.magic, 0.f);
+            auto magic_v = enemies.view<props::magical_damage>();
+            VTL_EQUALS(&magic_v.begin(), &enemies.views.dmgs[0].magic);
+            VTL_EQUALS(&magic_v.cbegin(), const_cast<const float*>(&enemies.views.dmgs[0].magic));
+            VTL_EQUALS(&magic_v.rbegin(), &enemies.views.dmgs[49].magic);
+            VTL_EQUALS(&magic_v.crbegin(), const_cast<const float*>(&enemies.views.dmgs[49].magic));
+            VTL_EQUALS(&magic_v.end(), &enemies.views.dmgs[49].magic + 2);
+            VTL_EQUALS(&magic_v.cend(), const_cast<const float*>(&enemies.views.dmgs[49].magic + 2));
+            VTL_EQUALS(&magic_v.rend(), &enemies.views.dmgs[0].magic - 2);
+            VTL_EQUALS(&magic_v.crend(), const_cast<const float*>(&enemies.views.dmgs[0].magic - 2));
 
-            for (auto it = enemies.begin<props::magical_damage>(); it != enemies.end<props::magical_damage>(); ++it)
-                *it = 3.f;
-            for (auto it = enemies.begin<props::magical_damage>(); it != enemies.end<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.cbegin<props::magical_damage>(); it != enemies.cend<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.rbegin<props::magical_damage>(); it != enemies.rend<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.crbegin<props::magical_damage>(); it != enemies.crend<props::magical_damage>(); ++it)
-                VTL_EQUALS(*it, 3.f);
-            for (auto f : enemies.views.dmgs)
-                VTL_EQUALS(f.magic, 3.f);
-        }
-        // physical
-        {
-            {
-                vql::iterator<float, 8> it = enemies.begin<props::physical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[0].physical);
-            }
-            {
-                vql::const_iterator<float, 8> it = enemies.cbegin<props::physical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[0].physical));
-            }
-            {
-                vql::reverse_iterator<float, 8> it = enemies.rbegin<props::physical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[49].physical);
-            }
-            {
-                vql::const_reverse_iterator<float, 8> it = enemies.crbegin<props::physical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[49].physical));
-            }
-            {
-                vql::iterator<float, 8> it = enemies.end<props::physical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[49].physical + 2);
-            }
-            {
-                vql::const_iterator<float, 8> it = enemies.cend<props::physical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[49].physical + 2));
-            }
-            {
-                vql::reverse_iterator<float, 8> it = enemies.rend<props::physical_damage>();
-                VTL_EQUALS(static_cast<float*>(&it), &enemies.views.dmgs[0].physical - 2);
-            }
-            {
-                vql::const_reverse_iterator<float, 8> it = enemies.crend<props::physical_damage>();
-                VTL_EQUALS(static_cast<const float*>(&it), const_cast<const float*>(&enemies.views.dmgs[0].physical - 2));
-            }
-            for (auto it = enemies.begin<props::physical_damage>(); it != enemies.end<props::physical_damage>(); ++it)
+            for (auto it = magic_v.begin(); it != magic_v.end(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.cbegin<props::physical_damage>(); it != enemies.cend<props::physical_damage>(); ++it)
+            for (auto it = magic_v.cbegin(); it != magic_v.cend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.rbegin<props::physical_damage>(); it != enemies.rend<props::physical_damage>(); ++it)
+            for (auto it = magic_v.rbegin(); it != magic_v.rend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto it = enemies.crbegin<props::physical_damage>(); it != enemies.crend<props::physical_damage>(); ++it)
+            for (auto it = magic_v.crbegin(); it != magic_v.crend(); ++it)
                 VTL_EQUALS(*it, 0.f);
-            for (auto f : enemies.views.dmgs)
-                VTL_EQUALS(f.physical, 0.f);
+            for (const damage_types& dt : enemies.views.dmgs)
+                VTL_EQUALS(dt.magic, 0.f);
 
-            for (auto it = enemies.begin<props::physical_damage>(); it != enemies.end<props::physical_damage>(); ++it)
-                *it = 3.f;
-            for (auto it = enemies.begin<props::physical_damage>(); it != enemies.end<props::physical_damage>(); ++it)
+            for (float& a : magic_v)
+                a = 3.f;
+            for (auto it = magic_v.begin(); it != magic_v.end(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.cbegin<props::physical_damage>(); it != enemies.cend<props::physical_damage>(); ++it)
+            for (auto it = magic_v.cbegin(); it != magic_v.cend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.rbegin<props::physical_damage>(); it != enemies.rend<props::physical_damage>(); ++it)
+            for (auto it = magic_v.rbegin(); it != magic_v.rend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto it = enemies.crbegin<props::physical_damage>(); it != enemies.crend<props::physical_damage>(); ++it)
+            for (auto it = magic_v.crbegin(); it != magic_v.crend(); ++it)
                 VTL_EQUALS(*it, 3.f);
-            for (auto f : enemies.views.dmgs)
-                VTL_EQUALS(f.physical, 3.f);
+            for (const damage_types& dt : enemies.views.dmgs)
+                VTL_EQUALS(dt.magic, 3.f);
         }
         {
-            VTL_ASSERT(&enemies.begin<props::magical_damage>()   != &enemies.begin<props::physical_damage>());
-            VTL_ASSERT(&enemies.cbegin<props::magical_damage>()  != &enemies.cbegin<props::physical_damage>());
-            VTL_ASSERT(&enemies.rbegin<props::magical_damage>()  != &enemies.rbegin<props::physical_damage>());
-            VTL_ASSERT(&enemies.crbegin<props::magical_damage>() != &enemies.crbegin<props::physical_damage>());
-            VTL_ASSERT(&enemies.end<props::magical_damage>()     != &enemies.end<props::physical_damage>());
-            VTL_ASSERT(&enemies.cend<props::magical_damage>()    != &enemies.cend<props::physical_damage>());
-            VTL_ASSERT(&enemies.rend<props::magical_damage>()    != &enemies.rend<props::physical_damage>());
-            VTL_ASSERT(&enemies.crend<props::magical_damage>()   != &enemies.crend<props::physical_damage>());
-            
-            VTL_EQUALS(&enemies.begin<props::magical_damage>(),   &enemies.begin<props::damage>());
-            VTL_EQUALS(&enemies.cbegin<props::magical_damage>(),  &enemies.cbegin<props::damage>());
-            VTL_EQUALS(&enemies.rbegin<props::magical_damage>(),  &enemies.rbegin<props::damage>());
-            VTL_EQUALS(&enemies.crbegin<props::magical_damage>(), &enemies.crbegin<props::damage>());
-            VTL_EQUALS(&enemies.end<props::magical_damage>(),     &enemies.end<props::damage>());
-            VTL_EQUALS(&enemies.cend<props::magical_damage>(),    &enemies.cend<props::damage>());
-            VTL_EQUALS(&enemies.rend<props::magical_damage>(),    &enemies.rend<props::damage>());
-            VTL_EQUALS(&enemies.crend<props::magical_damage>(),   &enemies.crend<props::damage>());
+            auto phys_v = enemies.view<props::physical_damage>();
+            VTL_EQUALS(&phys_v.begin(), &enemies.views.dmgs[0].physical);
+            VTL_EQUALS(&phys_v.cbegin(), const_cast<const float*>(&enemies.views.dmgs[0].physical));
+            VTL_EQUALS(&phys_v.rbegin(), &enemies.views.dmgs[49].physical);
+            VTL_EQUALS(&phys_v.crbegin(), const_cast<const float*>(&enemies.views.dmgs[49].physical));
+            VTL_EQUALS(&phys_v.end(), &enemies.views.dmgs[49].physical + 2);
+            VTL_EQUALS(&phys_v.cend(), const_cast<const float*>(&enemies.views.dmgs[49].physical + 2));
+            VTL_EQUALS(&phys_v.rend(), &enemies.views.dmgs[0].physical - 2);
+            VTL_EQUALS(&phys_v.crend(), const_cast<const float*>(&enemies.views.dmgs[0].physical - 2));
+
+            for (auto it = phys_v.begin(); it != phys_v.end(); ++it)
+                VTL_EQUALS(*it, 0.f);
+            for (auto it = phys_v.cbegin(); it != phys_v.cend(); ++it)
+                VTL_EQUALS(*it, 0.f);
+            for (auto it = phys_v.rbegin(); it != phys_v.rend(); ++it)
+                VTL_EQUALS(*it, 0.f);
+            for (auto it = phys_v.crbegin(); it != phys_v.crend(); ++it)
+                VTL_EQUALS(*it, 0.f);
+            for (const damage_types& dt : enemies.views.dmgs)
+                VTL_EQUALS(dt.physical, 0.f);
+
+            for (float& a : phys_v)
+                a = 3.f;
+            for (auto it = phys_v.begin(); it != phys_v.end(); ++it)
+                VTL_EQUALS(*it, 3.f);
+            for (auto it = phys_v.cbegin(); it != phys_v.cend(); ++it)
+                VTL_EQUALS(*it, 3.f);
+            for (auto it = phys_v.rbegin(); it != phys_v.rend(); ++it)
+                VTL_EQUALS(*it, 3.f);
+            for (auto it = phys_v.crbegin(); it != phys_v.crend(); ++it)
+                VTL_EQUALS(*it, 3.f);
+            for (const damage_types& dt : enemies.views.dmgs)
+                VTL_EQUALS(dt.physical, 3.f);
+        }
+        {
+            auto magic_v = enemies.view<props::magical_damage>();
+            auto phys_v = enemies.view<props::physical_damage>();
+            VTL_ASSERT(&magic_v.begin()   != &phys_v.begin());
+            VTL_ASSERT(&magic_v.cbegin()  != &phys_v.cbegin());
+            VTL_ASSERT(&magic_v.rbegin()  != &phys_v.rbegin());
+            VTL_ASSERT(&magic_v.crbegin() != &phys_v.crbegin());
+            VTL_ASSERT(&magic_v.end()     != &phys_v.end());
+            VTL_ASSERT(&magic_v.cend()    != &phys_v.cend());
+            VTL_ASSERT(&magic_v.rend()    != &phys_v.rend());
+            VTL_ASSERT(&magic_v.crend()   != &phys_v.crend());
+
+            auto dmg_v = enemies.view<props::damage>();
+            VTL_EQUALS(&magic_v.begin(),   &dmg_v.begin());
+            VTL_EQUALS(&magic_v.cbegin(),  &dmg_v.cbegin());
+            VTL_EQUALS(&magic_v.rbegin(),  &dmg_v.rbegin());
+            VTL_EQUALS(&magic_v.crbegin(), &dmg_v.crbegin());
+            VTL_EQUALS(&magic_v.end(),     &dmg_v.end());
+            VTL_EQUALS(&magic_v.cend(),    &dmg_v.cend());
+            VTL_EQUALS(&magic_v.rend(),    &dmg_v.rend());
+            VTL_EQUALS(&magic_v.crend(),   &dmg_v.crend());
         }
     }
 };

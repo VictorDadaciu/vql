@@ -26,9 +26,8 @@ namespace detail
             return a.underlying_type == b.underlying_type && a.view_index == b.view_index && a.offset == b.offset;
         }
     };
-
-    consteval prop_info get_nested_prop(meta_info, meta_info, size_t = 0zu);
 }
+
 consteval bool is_table_layout_like(meta_info);
 
 template <class T>
@@ -102,15 +101,71 @@ public:
             return m_ptr[i];
         }
 
-        iterator<T> begin() noexcept { return iterator<T>(m_ptr); }
-        const_iterator<T> cbegin() const noexcept { return const_iterator<T>(m_ptr); }
-        reverse_iterator<T> rbegin() noexcept { return reverse_iterator<T>(m_ptr + count() - 1); }
-        const_reverse_iterator<T> crbegin() const noexcept { return const_reverse_iterator<T>(m_ptr + count() - 1); }
+        iterator<value_t> begin() noexcept { return iterator<value_t>(m_ptr); }
+        const_iterator<value_t> cbegin() const noexcept { return const_iterator<value_t>(m_ptr); }
+        reverse_iterator<value_t> rbegin() noexcept { return reverse_iterator<value_t>(m_ptr + count() - 1); }
+        const_reverse_iterator<value_t> crbegin() const noexcept { return const_reverse_iterator<value_t>(m_ptr + count() - 1); }
 
-        iterator<T> end() noexcept { return iterator<T>(m_ptr + count()); }
-        const_iterator<T> cend() const noexcept { return const_iterator<T>(m_ptr + count()); }
-        reverse_iterator<T> rend() noexcept { return reverse_iterator<T>(m_ptr - 1); }
-        const_reverse_iterator<T> crend() const noexcept { return const_reverse_iterator<T>(m_ptr - 1); }
+        iterator<value_t> end() noexcept { return iterator<value_t>(m_ptr + count()); }
+        const_iterator<value_t> cend() const noexcept { return const_iterator<value_t>(m_ptr + count()); }
+        reverse_iterator<value_t> rend() noexcept { return reverse_iterator<value_t>(m_ptr - 1); }
+        const_reverse_iterator<value_t> crend() const noexcept { return const_reverse_iterator<value_t>(m_ptr - 1); }
+
+        template <typename U, size_t Offset>
+        class property_view
+        {
+        public:
+            static constexpr size_t Stride = sizeof(value_t);
+            using underlying_t = U;
+            using u_ref_t = underlying_t&;
+            using u_ptr_t = underlying_t*;
+
+            property_view(const property_view&) = default;
+            property_view(property_view&&) = default;
+
+            property_view& operator=(const property_view&) = default;
+            property_view& operator=(property_view&&) = default;
+
+            size_t count() const noexcept { return m_view.count(); }
+            size_t capacity() const noexcept { return m_view.capacity(); }
+
+#define _VQL_IMP_IT_FUNC(it_name, func_name, ...)                                                                                                                   \
+it_name<underlying_t, Stride> func_name() __VA_ARGS__ noexcept                                                                                                      \
+{                                                                                                                                                                   \
+    __VA_ARGS__ underlying_t* address = reinterpret_cast<__VA_ARGS__ underlying_t*>(reinterpret_cast<__VA_ARGS__ std::byte*>(&m_view.func_name()) + Offset);        \
+    return it_name<underlying_t, Stride>(address);                                                                                                                  \
+}
+
+            _VQL_IMP_IT_FUNC(iterator, begin);
+            _VQL_IMP_IT_FUNC(reverse_iterator, rbegin);
+            _VQL_IMP_IT_FUNC(const_iterator, cbegin, const);
+            _VQL_IMP_IT_FUNC(const_reverse_iterator, crbegin, const);
+
+            _VQL_IMP_IT_FUNC(iterator, end);
+            _VQL_IMP_IT_FUNC(reverse_iterator, rend);
+            _VQL_IMP_IT_FUNC(const_iterator, cend, const);
+            _VQL_IMP_IT_FUNC(const_reverse_iterator, crend, const);
+
+            u_ref_t operator[](size_t i)
+            {
+                assert(i < count());
+                return *(begin() + i);
+            }
+
+            const u_ref_t operator[](size_t i) const
+            {
+                assert(i < count());
+                return *(cbegin() + i);
+            }
+
+        private:
+            friend table;
+            friend column_view;
+
+            property_view(column_view& view) : m_view(view) {}
+
+            column_view& m_view;
+        };
 
     private:
         friend table;
@@ -145,7 +200,7 @@ private:
         {
             constexpr meta_info m = layout_members[I];
             constexpr meta_info view_type = substitute(^^column_view, std::vector{type_of(m), std::meta::reflect_constant(I)});
-            constexpr meta_info mem_spec = std::meta::data_member_spec(view_type, { .name = std::meta::identifier_of(m) });
+            constexpr meta_info mem_spec = data_member_spec(view_type, { .name = identifier_of(m) });
             member_specs.push_back(mem_spec);
         }
         define_aggregate(^^column_views, member_specs);
@@ -188,15 +243,8 @@ public:
     void reserve(size_t);
     void shrink_to_fit();
 
-    template <Property P> auto begin() noexcept;
-    template <Property P> auto cbegin() noexcept;
-    template <Property P> auto rbegin() noexcept;
-    template <Property P> auto crbegin() noexcept;
-
-    template <Property P> auto end() noexcept;
-    template <Property P> auto cend() noexcept;
-    template <Property P> auto rend() noexcept;
-    template <Property P> auto crend() noexcept;
+    template <Property P> auto view() noexcept;
+    template <Property P> const auto view() const noexcept;
 
 private:
     size_t m_capacity;
@@ -206,6 +254,9 @@ public:
 private:
     aligned_bytes m_data;
 };
+
+template <typename T>
+concept Table = is_template_of(^^T, ^^table);
 }
 
 #include "detail/table.inl"

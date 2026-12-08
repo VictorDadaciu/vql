@@ -3,17 +3,29 @@
 #include <format>
 #include <print>
 
-#define _VQL_IMP_IT_FUNC(func_name, it_name, ...)                                                                                                              \
-template <TableLayoutLike Layout, TableMetadata Metadata>                                                                                                      \
-template <Property P>                                                                                                                                          \
-auto table<Layout, Metadata>::func_name() noexcept                                                                                                             \
-{                                                                                                                                                              \
-    static constexpr auto [underlying, I, offset] = get_prop(^^P);                                                                                             \
-    using it_type = [:underlying:];                                                                                                                            \
-    static constexpr meta_info v = view_members[I];                                                                                                            \
-    static constexpr size_t Stride = size_of(template_arguments_of(type_of(v))[0]);                                                                            \
-    __VA_ARGS__ it_type* address = reinterpret_cast<__VA_ARGS__ it_type*>(reinterpret_cast<__VA_ARGS__ std::byte*>(&views.[:v:].func_name()) + offset);        \
-    return it_name<it_type, Stride>(address);                                                                                                                  \
+namespace vql::detail
+{
+    inline consteval prop_info get_nested_prop(meta_info prop, meta_info r, size_t base_offset = 0zu)
+    {
+        for (meta_info m : nonstatic_data_members_of(r, std::meta::access_context::current()))
+        {
+            meta_infos annotations = annotations_of(m);
+            size_t offset = base_offset + static_cast<size_t>(offset_of(m).bytes);
+            meta_info underlying_type = type_of(m);
+            for (meta_info a : annotations)
+            {
+                meta_info prop_type = remove_const(type_of(a));
+                if (are_convertible_types(underlying_type, prop_target_type(prop_type)) && is_descendent_of(prop_type, prop))
+                    return prop_info{underlying_type, null_value, offset};
+            }
+            if (!is_table_layout_like(underlying_type))
+                continue;
+            prop_info nested_prop = get_nested_prop(prop, underlying_type, offset);
+            if (nested_prop.offset != null_value)
+                return nested_prop;
+        }
+        return prop_info{^^null_type, null_value, null_value};
+    }
 }
 
 namespace vql
@@ -25,7 +37,6 @@ namespace detail
         return annotations_of_with_type(m, ^^flatten_t).size() > 0zu && is_class_type(type_of(m)) && is_table_layout_like(type_of(m));
     }
 
-    // TODO: warning about flattening non-class types or not table-layout-like types
     consteval meta_infos collect_members_for(meta_info layout)
     {
         meta_infos ret;
@@ -92,28 +103,6 @@ namespace detail
                 ret.append_range(collect_offsets_for(type_of(m), base_offset + offset));
         }
         return ret;
-    }
-
-    consteval prop_info get_nested_prop(meta_info prop, meta_info r, size_t base_offset)
-    {
-        for (meta_info m : nonstatic_data_members_of(r, std::meta::access_context::current()))
-        {
-            meta_infos annotations = annotations_of(m);
-            size_t offset = static_cast<size_t>(offset_of(m).bytes);
-            meta_info underlying_type = type_of(m);
-            for (meta_info a : annotations)
-            {
-                meta_info prop_type = remove_cvref(type_of(a));
-                if (are_convertible_types(underlying_type, prop_target_type(prop_type)) && is_descendent_of(prop_type, prop))
-                    return detail::prop_info{underlying_type, std::numeric_limits<size_t>::max(), base_offset + offset};
-            }
-            if (!is_table_layout_like(underlying_type))
-                continue;
-            prop_info nested_prop = get_nested_prop(prop, underlying_type, base_offset + offset);
-            if (nested_prop.underlying_type != ^^null_type)
-                return nested_prop;
-        }
-        return detail::prop_info{^^null_type, std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
     }
 }
 
@@ -484,22 +473,33 @@ consteval detail::prop_info table<Layout, Metadata>::get_prop(meta_info prop)
             return detail::prop_info{view_type, i, 0zu};
         if (!is_table_layout_like(view_type))
             continue;
-        detail::prop_info nested_prop = detail::get_nested_prop(prop, view_type);
-        if (nested_prop.underlying_type != ^^null_type)
+        detail::prop_info info = detail::get_nested_prop(prop, view_type);
+        if (info.offset != null_value)
         {
-            nested_prop.view_index = i;
-            return nested_prop;
+            info.view_index = i;
+            return info;
         }
     }
     throw std::meta::exception("VQL ERROR: Requested property not found in table", prop);
 }
 
-_VQL_IMP_IT_FUNC(begin, iterator);
-_VQL_IMP_IT_FUNC(end, iterator);
-_VQL_IMP_IT_FUNC(rbegin, reverse_iterator);
-_VQL_IMP_IT_FUNC(rend, reverse_iterator);
-_VQL_IMP_IT_FUNC(cbegin, const_iterator, const);
-_VQL_IMP_IT_FUNC(cend, const_iterator, const);
-_VQL_IMP_IT_FUNC(crbegin, const_reverse_iterator, const);
-_VQL_IMP_IT_FUNC(crend, const_reverse_iterator, const);
+template <TableLayoutLike Layout, TableMetadata Metadata>
+template <Property P>
+auto table<Layout, Metadata>::view() noexcept
+{
+    static constexpr auto [underlying_type, I, Offset] = get_prop(^^P);
+    static constexpr meta_info v = view_members[I];
+    using p_view = [:substitute(^^[:type_of(v):]::property_view, { underlying_type, std::meta::reflect_constant(Offset) }):];
+    return p_view(views.[:v:]);
+}
+
+template <TableLayoutLike Layout, TableMetadata Metadata>
+template <Property P>
+const auto table<Layout, Metadata>::view() const noexcept
+{
+    static constexpr auto [underlying_type, I, Offset] = get_prop(^^P);
+    static constexpr meta_info v = view_members[I];
+    using p_view = [:substitute(^^[:type_of(v):]::property_view, { underlying_type, std::meta::reflect_constant(Offset) }):];
+    return p_view(views.[:v:]);
+}
 }

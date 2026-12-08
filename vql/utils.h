@@ -11,6 +11,7 @@ namespace vql
 using meta_info = std::meta::info;
 using meta_infos = std::vector<meta_info>;
 
+
 struct null_type final {};
 
 template <typename T>
@@ -20,6 +21,7 @@ template <typename... Ts>
 struct typelist { static constexpr size_t count = sizeof...(Ts); };
 
 static constexpr size_t cache_line_size = 64zu;
+static constexpr size_t null_value = std::numeric_limits<size_t>::max();
 
 consteval bool are_unique(std::vector<size_t>);
 

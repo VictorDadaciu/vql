@@ -1037,18 +1037,4 @@ namespace compile_time
     static_assert(vql::TableLayoutLike<publics>);
     static_assert(vql::TableLayoutLike<both>);
     static_assert(!vql::TableLayoutLike<std::string>);
-
-    static_assert(vql::TableMetadatum<vql::vacuumed>);
-    static_assert(vql::TableMetadatum<vql::handled>);
-
-    static_assert(!vql::table_metadata<>::is_vacuumed);
-    static_assert(!vql::table_metadata<>::is_handled);
-    static_assert(vql::table_metadata<vql::vacuumed>::is_vacuumed);
-    static_assert(!vql::table_metadata<vql::vacuumed>::is_handled);
-    static_assert(!vql::table_metadata<vql::handled>::is_vacuumed);
-    static_assert(vql::table_metadata<vql::handled>::is_handled);
-    static_assert(vql::table_metadata<vql::vacuumed, vql::handled>::is_vacuumed);
-    static_assert(vql::table_metadata<vql::vacuumed, vql::handled>::is_handled);
-    static_assert(!vql::table<both, vql::table_metadata<>>::metadata::is_vacuumed);
-    static_assert(!vql::table<both, vql::table_metadata<>>::metadata::is_handled);
 }

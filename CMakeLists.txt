@@ -24,6 +24,7 @@ add_library(vql INTERFACE
     vql/labels.h
     vql/properties.h
     vql/table.h
+    vql/table_group.h
     vql/utils.h
 )
 

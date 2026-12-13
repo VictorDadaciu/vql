@@ -22,7 +22,7 @@ namespace vql::detail
             if (!is_table_layout_like(underlying_type))
                 continue;
             auto nested_prop = detail::get_nested_prop(prop, underlying_type, index, offset);
-            if (!nested_prop.is_null()) return nested_prop;
+            if (nested_prop) return nested_prop;
         }
         return prop_info{};
     }
@@ -138,44 +138,43 @@ consteval meta_infos get_system_queries(meta_info s)
     for (auto a : annotations_of(s))
     {
         meta_info t = remove_const(type_of(a));
-        if (is_label(t) || is_property(t))
-            ret.push_back(t);
+        if (is_template_of(t, ^^needs_t)) ret.push_back(t);
     }
     return ret;
 }
 
-#define _VQL_GET_PARENT() reinterpret_cast<const table<Layout, Metadata>*>(reinterpret_cast<const std::byte*>(this) - s_offset)
+#define _VQL_GET_PARENT() reinterpret_cast<const table<Layout>*>(reinterpret_cast<const std::byte*>(this) - s_offset)
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <typename T, size_t Index>
-size_t table<Layout, Metadata>::column_view<T, Index>::count() const noexcept
+size_t table<Layout>::column_view<T, Index>::count() const noexcept
 {
     return _VQL_GET_PARENT()->count();
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <typename T, size_t Index>
-size_t table<Layout, Metadata>::column_view<T, Index>::capacity() const noexcept
+size_t table<Layout>::column_view<T, Index>::capacity() const noexcept
 {
     return _VQL_GET_PARENT()->capacity();
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <typename T, size_t Index>
-size_t table<Layout, Metadata>::column_view<T, Index>::front(size_t i) const noexcept
+size_t table<Layout>::column_view<T, Index>::front(size_t i) const noexcept
 {
     return _VQL_GET_PARENT()->front(i);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <typename T, size_t Index>
-size_t table<Layout, Metadata>::column_view<T, Index>::back(size_t i) const noexcept
+size_t table<Layout>::column_view<T, Index>::back(size_t i) const noexcept
 {
     return _VQL_GET_PARENT()->back(i);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::allocate_and_initialize_views()
+template <TableLayoutLike Layout>
+void table<Layout>::allocate_and_initialize_views()
 {
     std::array<size_t, size> sizes;
     size_t total{};
@@ -197,8 +196,8 @@ void table<Layout, Metadata>::allocate_and_initialize_views()
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::reallocate(size_t new_capacity)
+template <TableLayoutLike Layout>
+void table<Layout>::reallocate(size_t new_capacity)
 {
     new_capacity = new_capacity > 0zu ? new_capacity : 1zu;
     table t(new_capacity);
@@ -214,29 +213,29 @@ void table<Layout, Metadata>::reallocate(size_t new_capacity)
     m_data.swap(t.m_data);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-constexpr size_t table<Layout, Metadata>::calculate_new_capacity_for(size_t needed) const noexcept
+template <TableLayoutLike Layout>
+constexpr size_t table<Layout>::calculate_new_capacity_for(size_t needed) const noexcept
 {
     assert(m_capacity < needed);
     return next_power_of_2(needed);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-std::pair<size_t, size_t> table<Layout, Metadata>::reallocate_if_needed(size_t n)
+template <TableLayoutLike Layout>
+std::pair<size_t, size_t> table<Layout>::reallocate_if_needed(size_t n)
 {
     if (n > m_capacity) reallocate(calculate_new_capacity_for(n));
     return {m_count, n};
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::table(size_t initial_capacity) : m_capacity(initial_capacity), m_count()
+template <TableLayoutLike Layout>
+table<Layout>::table(size_t initial_capacity) : m_capacity(initial_capacity), m_count()
 {
     assert(initial_capacity > 0zu);
     allocate_and_initialize_views();
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::table(size_t initial_count, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+table<Layout>::table(size_t initial_count, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
     : m_capacity(calculate_new_capacity_for(initial_count)), m_count(0zu)
 {
     assert(initial_count > 0zu);
@@ -244,8 +243,8 @@ table<Layout, Metadata>::table(size_t initial_count, const Layout& w) _VQL_TRAIT
     append(initial_count, w);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::table(const table& other) _VQL_TRAIT_SUFFIX(copy_constructible) : m_capacity(other.m_capacity), m_count(other.m_count)
+template <TableLayoutLike Layout>
+table<Layout>::table(const table& other) _VQL_TRAIT_SUFFIX(copy_constructible) : m_capacity(other.m_capacity), m_count(other.m_count)
 {
     allocate_and_initialize_views();
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -257,8 +256,8 @@ table<Layout, Metadata>::table(const table& other) _VQL_TRAIT_SUFFIX(copy_constr
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::table(table&& other)
+template <TableLayoutLike Layout>
+table<Layout>::table(table&& other)
     : m_capacity(other.m_capacity), m_count(other.m_count), views(), m_data(std::move(other.m_data))
 {
     template for (constexpr auto I : std::views::iota(0zu, size))
@@ -268,8 +267,8 @@ table<Layout, Metadata>::table(table&& other)
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>& table<Layout, Metadata>::operator=(const table& other) _VQL_TRAIT_SUFFIX(copy_assignable)
+template <TableLayoutLike Layout>
+table<Layout>& table<Layout>::operator=(const table& other) _VQL_TRAIT_SUFFIX(copy_assignable)
 {
     m_capacity = other.m_capacity;
     m_count = other.m_count;
@@ -285,8 +284,8 @@ table<Layout, Metadata>& table<Layout, Metadata>::operator=(const table& other) 
     return *this;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>& table<Layout, Metadata>::operator=(table&& other)
+template <TableLayoutLike Layout>
+table<Layout>& table<Layout>::operator=(table&& other)
 {
     m_capacity = other.m_capacity;
     m_count = other.m_count;
@@ -299,8 +298,8 @@ table<Layout, Metadata>& table<Layout, Metadata>::operator=(table&& other)
     return *this;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata>::~table()
+template <TableLayoutLike Layout>
+table<Layout>::~table()
 {
     clear();
     m_capacity = 0zu;
@@ -312,8 +311,8 @@ table<Layout, Metadata>::~table()
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-Layout table<Layout, Metadata>::operator[](size_t i) const _VQL_TRAIT_SUFFIX(copy_assignable) // should ideally copy_construct
+template <TableLayoutLike Layout>
+Layout table<Layout>::operator[](size_t i) const _VQL_TRAIT_SUFFIX(copy_assignable) // should ideally copy_construct
 {
     assert(i < m_count);
     Layout w;
@@ -325,22 +324,22 @@ Layout table<Layout, Metadata>::operator[](size_t i) const _VQL_TRAIT_SUFFIX(cop
     return w;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::front(size_t i) const noexcept
+template <TableLayoutLike Layout>
+size_t table<Layout>::front(size_t i) const noexcept
 {
     assert(m_count);
     return std::min(i, m_count - 1zu);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::back(size_t i) const noexcept
+template <TableLayoutLike Layout>
+size_t table<Layout>::back(size_t i) const noexcept
 {
     assert(m_count);
     return std::max(static_cast<int64_t>(m_count) - static_cast<int64_t>(i) - 1z, 0z);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::push_back() _VQL_TRAIT_SUFFIX(default_constructible)
+template <TableLayoutLike Layout>
+size_t table<Layout>::push_back() _VQL_TRAIT_SUFFIX(default_constructible)
 {
     auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -352,22 +351,22 @@ size_t table<Layout, Metadata>::push_back() _VQL_TRAIT_SUFFIX(default_constructi
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <size_t I>
-auto& table<Layout, Metadata>::get_layout_member(Layout& w) const
+auto& table<Layout>::get_layout_member(Layout& w) const
 {
     return *reinterpret_cast<[:type_of(view_members[I]):]::value_t*>(reinterpret_cast<std::byte*>(&w) + layout_offsets[I]);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <size_t I>
-const auto& table<Layout, Metadata>::get_layout_member(const Layout& w) const
+const auto& table<Layout>::get_layout_member(const Layout& w) const
 {
     return *reinterpret_cast<const [:type_of(view_members[I]):]::value_t*>(reinterpret_cast<const std::byte*>(&w) + layout_offsets[I]);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::push_back(const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+size_t table<Layout>::push_back(const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -380,8 +379,8 @@ size_t table<Layout, Metadata>::push_back(const Layout& w) _VQL_TRAIT_SUFFIX(cop
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::push_back(Layout&& w)
+template <TableLayoutLike Layout>
+size_t table<Layout>::push_back(Layout&& w)
 {
     auto [old_count, new_count] = reallocate_if_needed(m_count + 1zu);
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -394,8 +393,8 @@ size_t table<Layout, Metadata>::push_back(Layout&& w)
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::append(size_t n) _VQL_TRAIT_SUFFIX(default_constructible)
+template <TableLayoutLike Layout>
+size_t table<Layout>::append(size_t n) _VQL_TRAIT_SUFFIX(default_constructible)
 {
     if (n == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + n);
@@ -411,8 +410,8 @@ size_t table<Layout, Metadata>::append(size_t n) _VQL_TRAIT_SUFFIX(default_const
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::append(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+size_t table<Layout>::append(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     if (n == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + n);
@@ -429,8 +428,8 @@ size_t table<Layout, Metadata>::append(size_t n, const Layout& w) _VQL_TRAIT_SUF
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::append(const table<Layout, Metadata>& other) _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+size_t table<Layout>::append(const table<Layout>& other) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     if (other.m_count == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + other.m_count);
@@ -445,8 +444,8 @@ size_t table<Layout, Metadata>::append(const table<Layout, Metadata>& other) _VQ
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::append(table<Layout, Metadata>&& other)
+template <TableLayoutLike Layout>
+size_t table<Layout>::append(table<Layout>&& other)
 {
     if (other.m_count == 0zu) return m_count;
     auto [old_count, new_count] = reallocate_if_needed(m_count + other.m_count);
@@ -461,8 +460,8 @@ size_t table<Layout, Metadata>::append(table<Layout, Metadata>&& other)
     return old_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::resize(size_t n) _VQL_TRAIT_SUFFIX(default_constructible)
+template <TableLayoutLike Layout>
+void table<Layout>::resize(size_t n) _VQL_TRAIT_SUFFIX(default_constructible)
 {
     if (n == m_count) return;
     else if (n > m_count)
@@ -479,8 +478,8 @@ void table<Layout, Metadata>::resize(size_t n) _VQL_TRAIT_SUFFIX(default_constru
     m_count = n;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::resize(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+void table<Layout>::resize(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     if (n == m_count) return;
     else if (n > m_count)
@@ -497,8 +496,8 @@ void table<Layout, Metadata>::resize(size_t n, const Layout& w) _VQL_TRAIT_SUFFI
     m_count = n;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::swap_views(table& other) noexcept
+template <TableLayoutLike Layout>
+void table<Layout>::swap_views(table& other) noexcept
 {
     template for (constexpr auto I : std::views::iota(0zu, size))
     {
@@ -507,8 +506,8 @@ void table<Layout, Metadata>::swap_views(table& other) noexcept
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::swap(table<Layout, Metadata>& other) noexcept
+template <TableLayoutLike Layout>
+void table<Layout>::swap(table<Layout>& other) noexcept
 {
     std::swap(m_capacity, other.m_capacity);
     std::swap(m_count, other.m_count);
@@ -516,8 +515,8 @@ void table<Layout, Metadata>::swap(table<Layout, Metadata>& other) noexcept
     std::swap(m_data, other.m_data);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::swap(size_t a, size_t b)
+template <TableLayoutLike Layout>
+void table<Layout>::swap(size_t a, size_t b)
 {
     assert(a < m_count);
     assert(b < m_count);
@@ -529,8 +528,8 @@ void table<Layout, Metadata>::swap(size_t a, size_t b)
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::clear() noexcept
+template <TableLayoutLike Layout>
+void table<Layout>::clear() noexcept
 {
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
@@ -541,14 +540,14 @@ void table<Layout, Metadata>::clear() noexcept
     m_count = 0zu;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::reserve(size_t new_capacity) { if (new_capacity > m_capacity) reallocate(new_capacity); }
+template <TableLayoutLike Layout>
+void table<Layout>::reserve(size_t new_capacity) { if (new_capacity > m_capacity) reallocate(new_capacity); }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::shrink_to_fit() { if (m_count < m_capacity) reallocate(m_count); }
+template <TableLayoutLike Layout>
+void table<Layout>::shrink_to_fit() { if (m_count < m_capacity) reallocate(m_count); }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::remove(size_t i)
+template <TableLayoutLike Layout>
+void table<Layout>::remove(size_t i)
 {
     assert(i < m_count);
     size_t new_count = back();
@@ -574,8 +573,8 @@ void table<Layout, Metadata>::remove(size_t i)
     m_count = new_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::unordered_remove(size_t i)
+template <TableLayoutLike Layout>
+void table<Layout>::unordered_remove(size_t i)
 {
     assert(i < m_count);
     size_t new_count = back();
@@ -602,8 +601,8 @@ void table<Layout, Metadata>::unordered_remove(size_t i)
 }
 
 // TODO: profile and see different options
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::remove_if(Predicate<table<Layout, Metadata>> auto&& pred)
+template <TableLayoutLike Layout>
+size_t table<Layout>::remove_if(Predicate<table<Layout>> auto&& pred)
 {
     size_t last = 0zu;
     for (size_t i = 0zu; i < m_count; ++i)
@@ -632,8 +631,8 @@ size_t table<Layout, Metadata>::remove_if(Predicate<table<Layout, Metadata>> aut
     return last - m_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::unordered_remove_if_helper(Predicate<table<Layout, Metadata>> auto&& pred)
+template <TableLayoutLike Layout>
+size_t table<Layout>::unordered_remove_if_helper(Predicate<table<Layout>> auto&& pred)
 {
     size_t l = 0zu;
     size_t r = back();
@@ -663,8 +662,8 @@ size_t table<Layout, Metadata>::unordered_remove_if_helper(Predicate<table<Layou
 }
 
 // TODO: profile and see different options
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::unordered_remove_if(Predicate<table<Layout, Metadata>> auto&& pred)
+template <TableLayoutLike Layout>
+size_t table<Layout>::unordered_remove_if(Predicate<table<Layout>> auto&& pred)
 {
     size_t last = unordered_remove_if_helper(std::move(pred));
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -677,8 +676,8 @@ size_t table<Layout, Metadata>::unordered_remove_if(Predicate<table<Layout, Meta
     return last - m_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-size_t table<Layout, Metadata>::pop_back()
+template <TableLayoutLike Layout>
+size_t table<Layout>::pop_back()
 {
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
@@ -689,8 +688,8 @@ size_t table<Layout, Metadata>::pop_back()
     return --m_count;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-void table<Layout, Metadata>::apply_permutation(const table<Layout, Metadata>& from, const std::vector<size_t>& indices)
+template <TableLayoutLike Layout>
+void table<Layout>::apply_permutation(const table<Layout>& from, const std::vector<size_t>& indices)
 {
     m_count = from.m_count;
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -703,8 +702,8 @@ void table<Layout, Metadata>::apply_permutation(const table<Layout, Metadata>& f
     }
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata> table<Layout, Metadata>::sorted(Compare<table<Layout, Metadata>> auto&& comp) const _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+table<Layout> table<Layout>::sorted(Compare<table<Layout>> auto&& comp) const _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     std::vector<size_t> indices(m_count);
     std::iota(indices.begin(), indices.end(), 0zu);
@@ -714,8 +713,8 @@ table<Layout, Metadata> table<Layout, Metadata>::sorted(Compare<table<Layout, Me
     return ret;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-table<Layout, Metadata> table<Layout, Metadata>::stable_sorted(Compare<table<Layout, Metadata>> auto&& comp) const _VQL_TRAIT_SUFFIX(copy_constructible)
+template <TableLayoutLike Layout>
+table<Layout> table<Layout>::stable_sorted(Compare<table<Layout>> auto&& comp) const _VQL_TRAIT_SUFFIX(copy_constructible)
 {
     std::vector<size_t> indices(m_count);
     std::iota(indices.begin(), indices.end(), 0zu);
@@ -725,8 +724,8 @@ table<Layout, Metadata> table<Layout, Metadata>::stable_sorted(Compare<table<Lay
     return ret;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-consteval detail::prop_info table<Layout, Metadata>::get_prop(meta_info prop, size_t index)
+template <TableLayoutLike Layout>
+consteval detail::prop_info table<Layout>::get_prop(meta_info prop, size_t index)
 {
     for (size_t i = 0zu; i < size; ++i)
     {
@@ -737,7 +736,7 @@ consteval detail::prop_info table<Layout, Metadata>::get_prop(meta_info prop, si
         if (!is_table_layout_like(view_type))
             continue;
         auto info = detail::get_nested_prop(prop, view_type, index);
-        if (!info.is_null())
+        if (info)
         {
             info.view_index = i;
             return info;
@@ -746,18 +745,17 @@ consteval detail::prop_info table<Layout, Metadata>::get_prop(meta_info prop, si
     return detail::prop_info{};
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-consteval detail::prop_info table<Layout, Metadata>::get_prop_or_throw(meta_info prop, size_t index)
+template <TableLayoutLike Layout>
+consteval detail::prop_info table<Layout>::get_prop_or_throw(meta_info prop, size_t index)
 {
     auto prop_info = get_prop(prop, index);
-    if (prop_info.is_null())
-        throw std::meta::exception("VQL ERROR: Requested property not found in table", prop);
+    if (!prop_info) throw std::meta::exception("VQL ERROR: Requested property not found in table", prop);
     return prop_info;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <Property P, size_t Ith>
-auto table<Layout, Metadata>::view() noexcept
+auto table<Layout>::view() noexcept
 {
     static constexpr auto [underlying_type, I, Offset] = get_prop_or_throw(^^P, Ith);
     static constexpr meta_info v = view_members[I];
@@ -765,9 +763,9 @@ auto table<Layout, Metadata>::view() noexcept
     return p_view(views.[:v:]);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <Property P, size_t Ith>
-const auto table<Layout, Metadata>::view() const noexcept
+const auto table<Layout>::view() const noexcept
 {
     static constexpr auto [underlying_type, I, Offset] = get_prop_or_throw(^^P, Ith);
     static constexpr meta_info v = view_members[I];
@@ -775,85 +773,67 @@ const auto table<Layout, Metadata>::view() const noexcept
     return p_view(views.[:v:]);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-consteval bool table<Layout, Metadata>::matches(std::initializer_list<meta_info> queries)
+template <TableLayoutLike Layout>
+consteval bool table<Layout>::matches(std::initializer_list<meta_info> queries)
 {
     return matches(meta_infos(queries));
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-consteval bool table<Layout, Metadata>::matches(meta_infos queries)
+template <TableLayoutLike Layout>
+consteval bool table<Layout>::matches(meta_infos queries)
 {
-    std::vector<detail::prop_info> infos;
+    if (queries.size() > 0zu && queries[0] == ^^null_type) return false;
     for (meta_info q : queries)
     {
-        if (is_label(q))
+        meta_info underlying = template_arguments_of(q)[0];
+        size_t n = std::meta::extract<size_t>(template_arguments_of(q)[1]);
+        if (is_label(underlying))
         {
+            bool should_find = n > 0zu;
             bool found = false;
             for (auto label : layout_labels)
             {
-                if (q == label)
+                if (is_descendent_of(label, underlying))
                 {
                     found = true;
                     break;
                 }
             }
-            if (!found) return false;
+            if (found != should_find) return false;
         }
-        else if (is_property(q))
-        {
-            size_t i = 0zu;
-            while (true)
-            {
-                auto prop_info = get_prop(q, i++);
-                if (prop_info.is_null()) return false;
-                bool found = false;
-                for (auto p : infos)
-                {
-                    if (prop_info == p)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found)
-                {
-                    infos.push_back(prop_info);
-                    break;
-                }
-            }
-        }
+        else if (is_property(underlying))
+            if ((n == 0zu && get_prop(underlying)) || !get_prop(underlying, n - 1zu)) return false;
     }
     return true;
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <typename System>
-decltype(auto) table<Layout, Metadata>::apply(auto&&... args)
+decltype(auto) table<Layout>::apply(auto&&... args)
 {
     static_assert(matches(get_system_queries(^^System)), "VQL ERROR: Trying to apply system to table which does not match its specs");
     return System{}(*this, args...);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 template <typename System>
-decltype(auto) table<Layout, Metadata>::apply(auto&&... args) const
+decltype(auto) table<Layout>::apply(auto&&... args) const
 {
     static_assert(matches(get_system_queries(^^System)), "VQL ERROR: Trying to apply system to table which does not match its specs");
     return System{}(*this, args...);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-decltype(auto) table<Layout, Metadata>::apply(auto&& system, auto&&... args)
+template <TableLayoutLike Layout>
+decltype(auto) table<Layout>::apply(auto&& system, auto&&... args)
 {
-    static_assert(matches(get_system_queries(^^std::decay_t<decltype(system)>)), "VQL ERROR: Trying to apply system to table which does not match its specs");
+    static_assert(matches(get_system_queries(std::meta::dealias(^^std::decay_t<decltype(system)>))), "VQL ERROR: Trying to apply system to table which does not match its specs");
     return system(*this, args...);
 }
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
-decltype(auto) table<Layout, Metadata>::apply(auto&& system, auto&&... args) const
+template <TableLayoutLike Layout>
+decltype(auto) table<Layout>::apply(auto&& system, auto&&... args) const
 {
-    static_assert(matches(get_system_queries(^^std::decay_t<decltype(system)>)), "VQL ERROR: Trying to apply system to table which does not match its specs");
+    static_assert(matches(get_system_queries(std::meta::dealias(^^std::decay_t<decltype(system)>))), "VQL ERROR: Trying to apply system to table which does not match its specs");
     return system(*this, args...);
 }
 }

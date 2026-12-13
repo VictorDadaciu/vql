@@ -31,7 +31,7 @@ namespace detail
         size_t view_index = null_value;
         size_t offset = null_value;
 
-        consteval bool is_null() { return underlying_type == ^^null_type; }
+        consteval operator bool() { return underlying_type != ^^null_type; }
 
         friend consteval bool operator==(const prop_info& a, const prop_info& b) noexcept
         {
@@ -61,28 +61,11 @@ struct rename
     constexpr rename(auto&& n) : name(std::define_static_string(n)) {}
 };
 
-struct handled {};
-struct vacuumed {};
-
-template <class T>
-concept TableMetadatum = (^^T == ^^handled) || (^^T == ^^vacuumed);
-
-template <TableMetadatum... Specs> requires (is_set({ ^^Specs... }))
-struct table_metadata
-{
-public:
-    static constexpr bool is_handled  = is_in_types(^^handled,  { ^^Specs... });
-    static constexpr bool is_vacuumed = is_in_types(^^vacuumed, { ^^Specs... });
-};
-
-template <class T>
-concept TableMetadata = (is_template_of(^^T, ^^table_metadata));
-
 #define _VQL_TRAIT_SUFFIX(_trait_func) \
 noexcept((std::meta::is_nothrow_##_trait_func##_type(^^Layout))) \
 requires (std::meta::is_##_trait_func##_type(^^Layout))
 
-template <TableLayoutLike Layout, TableMetadata Metadata>
+template <TableLayoutLike Layout>
 class table;
 
 template <typename T>
@@ -102,7 +85,7 @@ concept Compare = Table<T> &&
                     { f(t, a, b) } -> std::convertible_to<bool>;
                 };
 
-template <TableLayoutLike Layout, TableMetadata Metadata = table_metadata<>>
+template <TableLayoutLike Layout>
 class table
 {
     static constexpr auto layout_members = std::define_static_array(detail::collect_members_for(^^Layout));
@@ -112,7 +95,6 @@ class table
 
 public:
     using layout = Layout;
-    using metadata = Metadata;
 
     template <typename T, size_t Index>
     class column_view
@@ -305,6 +287,7 @@ public:
     template <Property P, size_t I = 0zu> auto view() noexcept;
     template <Property P, size_t I = 0zu> const auto view() const noexcept;
 
+    // TODO: handle not
     static consteval bool matches(std::initializer_list<meta_info>);
     static consteval bool matches(meta_infos);
 
@@ -330,8 +313,9 @@ template <typename System> decltype(auto) apply(const Table auto& t, auto&&... a
 decltype(auto) apply(auto&& system, Table auto& t, auto&&... args) { return t.template apply(system, args...); }
 decltype(auto) apply(auto&& system, const Table auto& t, auto&&... args) { return t.template apply(system, args...); }
 
-template <typename P, typename T>
-concept PropertyOf = Property<P> && Table<T> && T::matches({^^P});
+template <typename T, size_t N = 1zu> requires (is_property(^^T) || is_label(^^T)) struct needs_t{};
+template <typename T, size_t N = 1zu> requires (is_property(^^T) || is_label(^^T)) static constexpr auto needs = needs_t<T, N>();
+template <typename T> requires (is_property(^^T) || is_label(^^T)) static constexpr auto rejects = needs_t<T, 0zu>();
 }
 
 #include "detail/table.inl"

@@ -111,7 +111,7 @@ get_count
     }
 };
 
-SYSTEM [[=props::health()]]
+SYSTEM [[=vql::needs<props::health>]]
 heal
 {
     decltype(auto) PROCESS(vql::Table auto& t, float by = 10zu)
@@ -122,7 +122,7 @@ heal
     }
 };
 
-SYSTEM [[=props::vel3()]]
+SYSTEM [[=vql::needs<props::vel3>]]
 accelerate
 {
     decltype(auto) PROCESS(vql::Table auto& t, float factor)
@@ -133,7 +133,7 @@ accelerate
     }
 };
 
-SYSTEM [[=labels::navigation()]]
+SYSTEM [[=vql::needs<labels::navigation>]]
 move
 {
     decltype(auto) PROCESS(vql::Table auto& t)
@@ -147,7 +147,7 @@ move
     }
 };
 
-SYSTEM [[=props::damage(), =props::damage()]]
+SYSTEM [[=vql::needs<props::damage>, =vql::needs<props::damage>]]
 calculate_damage
 {
     decltype(auto) PROCESS(vql::Table auto& t)
@@ -573,19 +573,19 @@ VTL_REGISTER_SUITE(query_table_tests);
 
 namespace compile_time
 {
-static_assert(vql::PropertyOf<props::aura, vql::table<enemy>>);
+static_assert(!vql::table<enemy>::matches({^^vql::needs_t<props::dummy>}));
+static_assert(!vql::table<enemy>::matches({^^vql::needs_t<props::dummy, 0zu>}));
+static_assert(!vql::table<enemy>::matches({^^vql::needs_t<labels::dummy>}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<labels::dummy, 0zu>}));
 
-static_assert(!vql::table<enemy>::matches({^^props::dummy}));
-static_assert(!vql::table<enemy>::matches({^^labels::dummy}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<props::aura>}));
+static_assert(!vql::table<enemy>::matches({^^vql::needs_t<props::aura, 2zu>}));
 
-static_assert(vql::table<enemy>::matches({^^props::aura}));
-static_assert(!vql::table<enemy>::matches({^^props::aura, ^^props::aura}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<props::resistance>}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<props::resistance, 2zu>}));
+static_assert(!vql::table<enemy>::matches({^^vql::needs_t<props::resistance, 3zu>}));
 
-static_assert(vql::table<enemy>::matches({^^props::resistance}));
-static_assert(vql::table<enemy>::matches({^^props::resistance, ^^props::resistance}));
-static_assert(!vql::table<enemy>::matches({^^props::resistance, ^^props::resistance, ^^props::resistance}));
-
-static_assert(vql::table<enemy>::matches({^^props::resistance, ^^props::health, ^^labels::npc}));
-static_assert(vql::table<enemy>::matches({^^props::magical_damage, ^^props::damage, ^^labels::navigation}));
-static_assert(vql::table<enemy>::matches({^^props::physical_damage, ^^props::armor, ^^labels::npc, ^^labels::navigation}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<props::resistance>, ^^vql::needs_t<props::health>, ^^vql::needs_t<labels::npc>}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<props::magical_damage>, ^^vql::needs_t<props::damage>, ^^vql::needs_t<labels::navigation>}));
+static_assert(vql::table<enemy>::matches({^^vql::needs_t<props::physical_damage>, ^^vql::needs_t<props::armor>, ^^vql::needs_t<labels::npc>, ^^vql::needs_t<labels::navigation>}));
 }

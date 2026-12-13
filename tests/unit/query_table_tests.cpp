@@ -12,13 +12,21 @@ namespace props
         DERIVE_PROP(magical_damage,  damage);
         DERIVE_PROP(physical_damage, damage);
     DERIVE_PROP(health, PROP_ROOT(float));
+    DERIVE_PROP(dummy, PROP_ROOT(float));
     
     DERIVE_PROP(resistance, PROP_ROOT(float));
         DERIVE_PROP(aura,  resistance);
         DERIVE_PROP(armor, resistance);
 }
 
-struct [[=vql::pluralise]] physics_data
+namespace labels
+{
+    DEFINE_LABEL(navigation);
+    DEFINE_LABEL(npc);
+    DEFINE_LABEL(dummy);
+}
+
+struct [[=vql::pluralise]] [[=labels::navigation()]] physics_data
 {
     [[=props::pos3()]]
     vec3 position;
@@ -65,7 +73,7 @@ namespace props
     DERIVE_PROP(damages, PROP_ROOT(damage_types));
 }
 
-struct [[=vql::pluralise]] enemy
+struct [[=vql::pluralise]] [[=labels::npc()]] enemy
 {
     [[=props::health()]]
     float hp;
@@ -83,6 +91,80 @@ struct [[=vql::pluralise]] enemy
     physics_data phys;
 };
 
+namespace systems
+{
+SYSTEM
+push_back_once_default
+{
+    decltype(auto) PROCESS(vql::Table auto& t)
+    {
+        return t.push_back();
+    }
+};
+
+SYSTEM
+get_count
+{
+    decltype(auto) PROCESS(const vql::Table auto& t)
+    {
+        return t.count();
+    }
+};
+
+SYSTEM [[=props::health()]]
+heal
+{
+    decltype(auto) PROCESS(vql::Table auto& t, float by = 10zu)
+    {
+        auto hps = vql::view<props::health>(t);
+        for (float& hp : hps)
+            hp += by;
+    }
+};
+
+SYSTEM [[=props::vel3()]]
+accelerate
+{
+    decltype(auto) PROCESS(vql::Table auto& t, float factor)
+    {
+        auto vels = vql::view<props::vel3>(t);
+        for (vec3& v : vels)
+            v.x += factor;
+    }
+};
+
+SYSTEM [[=labels::navigation()]]
+move
+{
+    decltype(auto) PROCESS(vql::Table auto& t)
+    {
+        auto positions = vql::view<props::pos3>(t);
+        auto vels = vql::view<props::vel3>(t);
+        auto p = positions.begin();
+        auto v = vels.cbegin();
+        for (; p != positions.end(); ++p, ++v)
+            *p = *p + *v;
+    }
+};
+
+SYSTEM [[=props::damage(), =props::damage()]]
+calculate_damage
+{
+    decltype(auto) PROCESS(vql::Table auto& t)
+    {
+        auto dmg1 = vql::view<props::damage, 0zu>(t);
+        auto dmg2 = vql::view<props::damage, 1zu>(t);
+        auto d1 = dmg1.cbegin();
+        auto d2 = dmg2.cbegin();
+        
+        float s = 0zu;
+        for (; d1 != dmg1.cend(); ++d1, ++d2)
+            s += *d1 + *d2;
+        return s;
+    }
+};
+}
+
 struct query_table_tests : vtl::suite
 {
     VTL_TESTS_BEGIN(query_table_tests);
@@ -90,6 +172,8 @@ struct query_table_tests : vtl::suite
     VTL_TEST(query_flattened_root_property);
     VTL_TEST(query_complex_root_property);
     VTL_TEST(query_nested_property);
+    VTL_TEST(front_and_back);
+    VTL_TEST(simple_systems);
     VTL_TESTS_END();
 
     void query_simple_root_property()
@@ -415,10 +499,93 @@ struct query_table_tests : vtl::suite
             VTL_EQUALS(&magic_v.crend(),   &dmg_v.crend());
         }
     }
+
+    void front_and_back()
+    {
+        vql::table<enemy> enemies(10zu, enemy{});
+        for (size_t i = 0zu; i < enemies.count(); ++i)
+        {
+            VTL_EQUALS(enemies.view<props::health>().front(i), i);
+            VTL_EQUALS(enemies.view<props::health>().back(i), enemies.count() - i - 1zu);
+        }
+        for (size_t i = enemies.count(); i < enemies.count() + 5zu; ++i)
+        {
+            VTL_EQUALS(enemies.view<props::health>().front(i), enemies.count() - 1zu);
+            VTL_EQUALS(enemies.view<props::health>().back(i), 0zu);
+        }
+    }
+
+    void simple_systems()
+    {
+        vql::table<enemy> enemies(50zu);
+        VTL_EQUALS(enemies.apply<systems::push_back_once_default>(), 0zu);
+        VTL_EQUALS(enemies.apply(systems::push_back_once_default{}), 1zu);
+        VTL_EQUALS(enemies.apply([](vql::table<enemy>& t) { return t.push_back(); }), 2zu);
+        VTL_EQUALS(vql::apply(systems::push_back_once_default{}, enemies), 3zu);
+
+        VTL_EQUALS(enemies.count(), 4zu);
+        VTL_EQUALS(enemies.capacity(), 50zu);
+        for (float hp : enemies.views.hps)
+            VTL_EQUALS(hp, 0.f);
+
+        VTL_EQUALS(enemies.apply<systems::get_count>(), 4zu);
+        VTL_EQUALS(enemies.apply(systems::get_count{}), 4zu);
+        VTL_EQUALS(enemies.apply([](const vql::table<enemy>& t) { return t.count(); }), 4zu);
+        VTL_EQUALS(vql::apply<systems::get_count>(enemies), 4zu);
+
+        enemies.apply<systems::heal>();
+        enemies.apply(systems::heal{}, 20.f);
+        enemies.apply([](vql::table<enemy>& t, float by) {
+            auto hps = vql::view<props::health>(t);
+            for (float& hp : hps)
+                hp += by;
+        }, 30.f);
+        vql::apply<systems::heal>(enemies, 40.f);
+        vql::apply(systems::heal{}, enemies, 50.f);
+        for (float hp : enemies.views.hps)
+            VTL_EQUALS(hp, 150.f);
+
+        vql::apply(systems::accelerate{}, enemies, 2.f);
+        for (const vec3& v : enemies.views.vels)
+        {
+            VTL_EQUALS(v.x, 2.f);
+            VTL_EQUALS(v.y, 0.f);
+            VTL_EQUALS(v.z, 0.f);
+        }
+        vql::apply<systems::move>(enemies);
+        for (const vec3& p : enemies.views.positions)
+        {
+            VTL_EQUALS(p.x, 2.f);
+            VTL_EQUALS(p.y, 0.f);
+            VTL_EQUALS(p.z, 0.f);
+        }
+
+        for (auto& d : enemies.views.dmgs)
+        {
+            d.magic = 4.f;
+            d.physical = 12.f;
+        }
+        VTL_EQUALS(enemies.apply<systems::calculate_damage>(), 64.f);
+    }
 };
 
 VTL_REGISTER_SUITE(query_table_tests);
 
 namespace compile_time
 {
+static_assert(vql::PropertyOf<props::aura, vql::table<enemy>>);
+
+static_assert(!vql::table<enemy>::matches({^^props::dummy}));
+static_assert(!vql::table<enemy>::matches({^^labels::dummy}));
+
+static_assert(vql::table<enemy>::matches({^^props::aura}));
+static_assert(!vql::table<enemy>::matches({^^props::aura, ^^props::aura}));
+
+static_assert(vql::table<enemy>::matches({^^props::resistance}));
+static_assert(vql::table<enemy>::matches({^^props::resistance, ^^props::resistance}));
+static_assert(!vql::table<enemy>::matches({^^props::resistance, ^^props::resistance, ^^props::resistance}));
+
+static_assert(vql::table<enemy>::matches({^^props::resistance, ^^props::health, ^^labels::npc}));
+static_assert(vql::table<enemy>::matches({^^props::magical_damage, ^^props::damage, ^^labels::navigation}));
+static_assert(vql::table<enemy>::matches({^^props::physical_damage, ^^props::armor, ^^labels::npc, ^^labels::navigation}));
 }

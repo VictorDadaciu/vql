@@ -4,7 +4,12 @@
 
 #include <vtl/suite.h>
 
+#include <algorithm>
+#include <iostream>
+#include <iterator>
+#include <random>
 #include <sstream>
+#include <vector>
 
 struct nontrivial
 {
@@ -53,6 +58,11 @@ struct nontrivial
         ++move_assigned;
         return *this;
     }
+
+    friend bool operator==(const nontrivial& a, const nontrivial& b) noexcept
+    {
+        return a.x == b.x;
+    }
     
     ~nontrivial()
     {
@@ -70,14 +80,24 @@ struct vec3
     {
         return a.x == b.x && a.y == b.y && a.z == b.z;
     }
+
+    friend vec3 operator+(const vec3& a, const vec3& b) noexcept
+    {
+        return vec3{ a.x + b.x, a.y + b.y, a.z + b.z };
+    }
 };
 
 static_assert(!std::is_trivially_copy_constructible_v<nontrivial>);
 static_assert(!std::is_trivially_move_constructible_v<nontrivial>);
 
-inline bool operator==(const nontrivial& a, const nontrivial& b) noexcept
+inline std::vector<size_t> generate_random_numbers(size_t n)
 {
-    return a.x == b.x;
+    std::vector<size_t> ret(n);
+    std::iota(ret.begin(), ret.end(), 0zu);
+    std::random_device rd;
+    std::mt19937 g(rd());
+    std::shuffle(ret.begin(), ret.end(), g);
+    return ret;
 }
 
 namespace vtl

@@ -102,4 +102,12 @@ consteval meta_info base_of(meta_info r, size_t index)
     auto bases = bases_of(r, std::meta::access_context::unchecked());
     return (index < bases.size() ? type_of(bases[index]) : ^^null_type);
 }
+
+consteval meta_infos substitute_all(meta_info nest, auto nested)
+{
+    meta_infos ret;
+    for (meta_info n : nested)
+        ret.push_back(substitute(nest, { n }));
+    return ret;
+}
 }

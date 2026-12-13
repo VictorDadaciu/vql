@@ -3,7 +3,7 @@
 #include "utils.h"
 
 // TODO: support multiple inheritance for labels and properties
-#define VQL_DEFINE_LABEL(name) struct name : public vql::label_root
+#define VQL_DEFINE_LABEL(name) struct name : public vql::label_root {};
 
 #define VQL_DERIVE_LABEL(name, base)        \
 struct name : public base                   \

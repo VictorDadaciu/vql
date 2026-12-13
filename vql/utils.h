@@ -41,6 +41,8 @@ consteval bool are_convertible_types(meta_info, meta_info);
 
 consteval meta_info base_of(meta_info, size_t=0zu);
 
+consteval meta_infos substitute_all(meta_info, auto);
+
 template <typename T>
 concept PhysicalData = has_physical_size(^^T);
 
@@ -77,54 +79,6 @@ inline aligned_bytes allocate_aligned_bytes(size_t byte_size)
     assert(byte_size > 0zu);
     return aligned_bytes(static_cast<std::byte*>(std::aligned_alloc(Alignment, next_multiple_of_power_of_2<Alignment>(byte_size))));
 }
-}
-
-#define VQL_STRONG_TYPEDEF(underlying, name)                               \
-class name final                                                           \
-{                                                                          \
-private:                                                                   \
-    underlying value;                                                      \
-public:                                                                    \
-    inline name() = default;                                               \
-    inline name(const name &x) = default;                                  \
-    inline name(name &&x) = default;                                       \
-    inline name &operator=(const name &rhs) = default;                     \
-    inline name &operator=(name &&rhs) = default;                          \
-    inline constexpr name(underlying x) noexcept : value{x} {}             \
-    inline constexpr name &operator=(underlying rhs) noexcept              \
-    {                                                                      \
-        value = rhs;                                                       \
-        return *this;                                                      \
-    }                                                                      \
-    inline constexpr operator const underlying &() const noexcept          \
-    {                                                                      \
-        return value;                                                      \
-    }                                                                      \
-    inline constexpr operator underlying &() noexcept { return value; }    \
-    inline constexpr decltype(auto) operator==(const name &rhs) noexcept   \
-    {                                                                      \
-        return value == rhs.value;                                         \
-    }                                                                      \
-    inline constexpr decltype(auto) operator!=(const name &rhs) noexcept   \
-    {                                                                      \
-        return value != rhs.value;                                         \
-    }                                                                      \
-    inline constexpr decltype(auto) operator<(const name &rhs) noexcept    \
-    {                                                                      \
-        return value < rhs.value;                                          \
-    }                                                                      \
-    inline constexpr decltype(auto) operator>(const name &rhs) noexcept    \
-    {                                                                      \
-        return value > rhs.value;                                          \
-    }                                                                      \
-    inline constexpr decltype(auto) operator<=(const name &rhs) noexcept   \
-    {                                                                      \
-        return value <= rhs.value;                                         \
-    }                                                                      \
-    inline constexpr decltype(auto) operator>=(const name &rhs) noexcept   \
-    {                                                                      \
-        return value >= rhs.value;                                         \
-    }                                                                      \
 }
 
 #include "detail/utils.inl"

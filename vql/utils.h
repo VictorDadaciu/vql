@@ -22,6 +22,7 @@ struct typelist { static constexpr size_t count = sizeof...(Ts); };
 
 static constexpr size_t cache_line_size = 64zu;
 static constexpr size_t null_value = std::numeric_limits<size_t>::max();
+static constexpr size_t null_value32 = std::numeric_limits<uint32_t>::max();
 
 consteval bool are_unique(std::vector<size_t>);
 

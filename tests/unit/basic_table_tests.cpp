@@ -15,7 +15,8 @@ struct [[=vql::pluralise]] object_metadata
     size_t id;
 };
 
-struct [[=vql::pluralise]] character
+struct [[=vql::pluralise, =vql::handled]]
+character
 {
     [[=vql::flatten]] object_metadata metadata;
     int hp;
@@ -45,8 +46,9 @@ struct basic_table_tests : vtl::suite
     VTL_TEST(unordered_remove);
     VTL_TEST(remove_if);
     VTL_TEST(unordered_remove_if);
-    VTL_TEST(sorted);
-    VTL_TEST(stable_sorted);
+    VTL_TEST(sort);
+    VTL_TEST(stable_sort);
+    VTL_TEST(handles);
     VTL_TESTS_END();
 
     void set_up() override
@@ -961,7 +963,7 @@ struct basic_table_tests : vtl::suite
         VTL_EQUALS(nontrivial::destructed, 5zu);
     }
 
-    void sorted()
+    void sort()
     {
         auto shuffled = generate_random_numbers(100zu);
         vql::table<character> chs(100zu);
@@ -986,12 +988,12 @@ struct basic_table_tests : vtl::suite
             }
         }
         VTL_ASSERT(out_of_order);
-        chs = std::move(chs.sorted([](auto&& t, size_t l, size_t r) { const auto& vs = t.views; return vs.hps[l] < vs.hps[r]; }));
+        chs.sort([](auto&& t, size_t l, size_t r) { const auto& vs = t.views; return vs.hps[l] < vs.hps[r]; });
         for (size_t i = 0zu; i < chs.count() - 1zu; ++i)
             VTL_ASSERT(vs.nts[i].x < vs.nts[i + 1zu].x);
     }
 
-    void stable_sorted()
+    void stable_sort()
     {
         auto shuffled = generate_random_numbers(100zu);
         vql::table<character> chs(100zu);
@@ -1016,9 +1018,87 @@ struct basic_table_tests : vtl::suite
             }
         }
         VTL_ASSERT(out_of_order);
-        chs = std::move(chs.stable_sorted([](auto&& t, size_t l, size_t r) { const auto& vs = t.views; return vs.hps[l] < vs.hps[r]; }));
+        chs.stable_sort([](auto&& t, size_t l, size_t r) { const auto& vs = t.views; return vs.hps[l] < vs.hps[r]; });
         for (size_t i = 0zu; i < chs.count() - 1zu; ++i)
             VTL_ASSERT(vs.nts[i].x < vs.nts[i + 1zu].x);
+    }
+    
+    void handles()
+    {
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(99zu);
+            VTL_ASSERT(h.valid());
+            VTL_EQUALS(h.index(), 99zu);
+            VTL_EQUALS(h.get().hp, 100);
+            VTL_EQUALS(chs.remove_if([](const auto& t, size_t i) { return i < 98zu; }), 98zu);
+            VTL_ASSERT(h.valid());
+            VTL_EQUALS(h.index(), 1zu);
+            VTL_EQUALS(h.get().hp, 100);
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(99zu);
+            VTL_EQUALS(chs.unordered_remove_if([](const auto& t, size_t i) { return i < 98zu; }), 98zu);
+            VTL_ASSERT(h.valid());
+            VTL_EQUALS(h.index(), 0zu);
+            VTL_EQUALS(h.get().hp, 100);
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(49zu);
+            VTL_EQUALS(chs.remove_if([](const auto& t, size_t i) { return i < 50zu; }), 50zu);
+            VTL_ASSERT(!h.valid());
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(49zu);
+            VTL_EQUALS(chs.unordered_remove_if([](const auto& t, size_t i) { return i < 50zu; }), 50zu);
+            VTL_ASSERT(!h.valid());
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(99zu);
+            chs.pop_back();
+            VTL_ASSERT(!h.valid());
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(99zu);
+            chs.resize(50zu);
+            VTL_ASSERT(!h.valid());
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            chs.views.hps[99zu] = 100;
+            auto h = chs.get_handle(99zu);
+            chs.clear();
+            VTL_ASSERT(!h.valid());
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            auto h1 = chs.get_handle(98zu);
+            auto h2 = chs.get_handle(99zu);
+            chs.swap(98zu, 99zu);
+            VTL_EQUALS(h1.index(), 99zu);
+            VTL_EQUALS(h2.index(), 98zu);
+        }
+        {
+            vql::table<character> chs(100zu, {});
+            auto h = chs.get_handle(49zu);
+            VTL_EQUALS(h.index(), 49zu);
+            VTL_EQUALS(&h.table(), &chs);
+            chs.append(100zu);
+            VTL_EQUALS(h.index(), 49zu);
+            chs.resize(300zu);
+            VTL_EQUALS(h.index(), 49zu);
+        }
     }
 };
 

@@ -1,9 +1,13 @@
 #pragma once
 
+#include <cstring>
 #include <format>
 #include <numeric>
+#include <print>
 
-namespace vql::detail
+namespace vql
+{
+namespace detail
 {
     inline consteval prop_info get_nested_prop(meta_info prop, meta_info r, size_t& index, size_t base_offset = 0zu)
     {
@@ -26,12 +30,7 @@ namespace vql::detail
         }
         return prop_info{};
     }
-}
 
-namespace vql
-{
-namespace detail
-{
     consteval bool can_flatten_member(meta_info m)
     {
         return annotations_of_with_type(m, ^^flatten_t).size() > 0zu && is_class_type(type_of(m)) && is_table_layout_like(type_of(m));
@@ -122,6 +121,42 @@ namespace detail
         }
         return ret;
     }
+
+    inline void internal_handle_data<true>::invalidate_handle(size_t row_index) noexcept
+    {
+        uint32_t handle_data_index = handle_data_indices[row_index];
+        if (handle_data_index >= handle_datas.size()) return;
+        handle_datas[handle_data_index].row_index = static_cast<size_t>(free_handle_data_index);
+        free_handle_data_index = handle_data_index;
+        ++handle_datas[handle_data_index].generation;
+    }
+
+    inline void internal_handle_data<true>::refresh_handle(size_t row_index) noexcept
+    {
+        uint32_t handle_data_index = handle_data_indices[row_index];
+        if (handle_data_index >= handle_datas.size()) return;
+        handle_datas[handle_data_index].row_index = static_cast<uint32_t>(row_index);
+    }
+
+    inline uint32_t internal_handle_data<true>::get_free_handle_data_index() noexcept
+    {
+        if (free_handle_data_index == null_value32)
+        {
+            uint32_t ret = static_cast<uint32_t>(handle_datas.size());
+            handle_datas.push_back(handle_data{null_value, 0u});
+            return ret;
+        }
+        uint32_t ret = free_handle_data_index;
+        free_handle_data_index = static_cast<uint32_t>(handle_datas[free_handle_data_index].row_index);
+        return ret;
+    }
+
+    inline void internal_handle_data<true>::clear(size_t n) noexcept
+    {
+        for (size_t i = 0zu; i < n; ++i) invalidate_handle(i);
+        handle_datas.clear();
+        free_handle_data_index = null_value32;
+    }
 }
 
 consteval bool is_table_layout_like(meta_info r)
@@ -185,6 +220,9 @@ void table<Layout>::allocate_and_initialize_views()
         sizes[I] = next_multiple_of_power_of_2<cache_line_size>(sizeof(typename view_type::value_t) * m_capacity);
         total += sizes[I];
     }
+    if constexpr (is_handled)
+        total += next_multiple_of_power_of_2<cache_line_size>(sizeof(uint32_t) * m_capacity);
+
     m_data = allocate_aligned_bytes(total);
     std::byte* block = reinterpret_cast<std::byte*>(m_data.get());
     template for (constexpr auto I : std::views::iota(0zu, size))
@@ -194,6 +232,8 @@ void table<Layout>::allocate_and_initialize_views()
         views.[:v:].m_ptr = reinterpret_cast<view_type::ptr_t>(block);
         block += sizes[I];
     }
+    if constexpr (is_handled)
+        m_handles.handle_data_indices = reinterpret_cast<uint32_t*>(block);
 }
 
 template <TableLayoutLike Layout>
@@ -207,6 +247,11 @@ void table<Layout>::reallocate(size_t new_capacity)
         auto& view = views.[:v:];
         auto& new_view = t.views.[:v:];
         std::uninitialized_move(view.begin(), view.end(), new_view.begin());
+    }
+    if constexpr (is_handled)
+    {
+        memcpy(t.m_handles.handle_data_indices, m_handles.handle_data_indices, sizeof(uint32_t) * m_count);
+        std::swap(m_handles.handle_data_indices, t.m_handles.handle_data_indices);
     }
     swap_views(t);
     m_capacity = new_capacity;
@@ -254,6 +299,12 @@ table<Layout>::table(const table& other) _VQL_TRAIT_SUFFIX(copy_constructible) :
         const auto& other_view = other.views.[:v:];
         std::uninitialized_copy(other_view.cbegin(), other_view.cend(), view.begin());
     }
+    if constexpr (is_handled)
+    {
+        memcpy(m_handles.handle_data_indices, other.m_handles.handle_data_indices, sizeof(uint32_t) * m_count);
+        m_handles.free_handle_data_index = other.m_handles.free_handle_data_index;
+        m_handles.handle_datas = other.m_handles.handle_datas;
+    }
 }
 
 template <TableLayoutLike Layout>
@@ -264,6 +315,13 @@ table<Layout>::table(table&& other)
     {
         constexpr meta_info v = view_members[I];
         views.[:v:].m_ptr = other.views.[:v:].m_ptr;
+        other.views.[:v:].m_ptr = nullptr;
+    }
+    if constexpr (is_handled)
+    {
+        m_handles = std::move(other.m_handles);
+        other.m_handles.handle_data_indices = nullptr;
+        other.m_handles.free_handle_data_index = null_value32;
     }
 }
 
@@ -281,6 +339,13 @@ table<Layout>& table<Layout>::operator=(const table& other) _VQL_TRAIT_SUFFIX(co
         const auto& other_view = other.views.[:v:];
         std::uninitialized_copy(other_view.cbegin(), other_view.cend(), view.begin());
     }
+    if constexpr (is_handled)
+    {
+        m_handles.clear(m_count);
+        memcpy(m_handles.handle_data_indices, other.m_handles.handle_data_indices, sizeof(uint32_t) * m_count);
+        m_handles.free_handle_data_index = other.m_handles.free_handle_data_index;
+        m_handles.handle_datas = other.m_handles.handle_datas;
+    }
     return *this;
 }
 
@@ -293,6 +358,12 @@ table<Layout>& table<Layout>::operator=(table&& other)
     {
         constexpr meta_info v = view_members[I];
         views.[:v:].m_ptr = other.views.[:v:].m_ptr;
+    }
+    if constexpr (is_handled)
+    {
+        m_handles = std::move(other.m_handles);
+        other.m_handles.handle_data_indices = nullptr;
+        other.m_handles.free_handle_data_index = null_value32;
     }
     m_data = std::move(other.m_data);
     return *this;
@@ -309,6 +380,8 @@ table<Layout>::~table()
         constexpr meta_info v = view_members[I];
         views.[:v:].m_ptr = nullptr;
     }
+    if constexpr (is_handled)
+        m_handles.handle_data_indices = nullptr;
 }
 
 template <TableLayoutLike Layout>
@@ -347,6 +420,8 @@ size_t table<Layout>::push_back() _VQL_TRAIT_SUFFIX(default_constructible)
         constexpr meta_info v = view_members[I];
         std::construct_at(&views.[:v:].end());
     }
+    if constexpr (is_handled)
+        m_handles.handle_data_indices[m_count] = null_value32;
     m_count = new_count;
     return old_count;
 }
@@ -375,6 +450,8 @@ size_t table<Layout>::push_back(const Layout& w) _VQL_TRAIT_SUFFIX(copy_construc
         const auto& value = get_layout_member<I>(w);
         std::construct_at(&views.[:v:].end(), value);
     }
+    if constexpr (is_handled)
+        m_handles.handle_data_indices[m_count] = null_value32;
     m_count = new_count;
     return old_count;
 }
@@ -389,6 +466,8 @@ size_t table<Layout>::push_back(Layout&& w)
         auto&& value = get_layout_member<I>(w);
         std::construct_at(&views.[:v:].end(), std::move(value));
     }
+    if constexpr (is_handled)
+        m_handles.handle_data_indices[m_count] = null_value32;
     m_count = new_count;
     return old_count;
 }
@@ -407,6 +486,8 @@ size_t table<Layout>::append(size_t n) _VQL_TRAIT_SUFFIX(default_constructible)
         for (auto it = view.begin() + old_count; it != ite; ++it)
             std::construct_at(&it);
     }
+    if constexpr (is_handled)
+        memset(m_handles.handle_data_indices + old_count, 0b11111111, sizeof(uint32_t) * (new_count - old_count));
     return old_count;
 }
 
@@ -425,6 +506,8 @@ size_t table<Layout>::append(size_t n, const Layout& w) _VQL_TRAIT_SUFFIX(copy_c
         for (auto it = view.begin() + old_count; it != ite; ++it)
             std::construct_at(&it, value);
     }
+    if constexpr (is_handled)
+        memset(m_handles.handle_data_indices + old_count, 0b11111111, sizeof(uint32_t) * (new_count - old_count));
     return old_count;
 }
 
@@ -440,6 +523,8 @@ size_t table<Layout>::append(const table<Layout>& other) _VQL_TRAIT_SUFFIX(copy_
         const auto& other_view = other.views.[:v:];
         std::uninitialized_copy(other_view.cbegin(), other_view.cend(), view.end());
     }
+    if constexpr (is_handled)
+        memset(m_handles.handle_data_indices + old_count, 0b11111111, sizeof(uint32_t) * (new_count - old_count));
     m_count = new_count;
     return old_count;
 }
@@ -456,6 +541,8 @@ size_t table<Layout>::append(table<Layout>&& other)
         auto& other_view = other.views.[:v:];
         std::uninitialized_move(other_view.begin(), other_view.end(), view.end());
     }
+    if constexpr (is_handled)
+        memset(m_handles.handle_data_indices + old_count, 0b11111111, sizeof(uint32_t) * (new_count - old_count));
     m_count = new_count;
     return old_count;
 }
@@ -474,6 +561,11 @@ void table<Layout>::resize(size_t n) _VQL_TRAIT_SUFFIX(default_constructible)
         constexpr meta_info v = view_members[I];
         auto& view = views.[:v:];
         std::destroy(view.cbegin() + n, view.cend());
+    }
+    if constexpr (is_handled)
+    {
+        for (size_t i = n; i < m_count; ++i)
+            m_handles.invalidate_handle(i);
     }
     m_count = n;
 }
@@ -513,6 +605,8 @@ void table<Layout>::swap(table<Layout>& other) noexcept
     std::swap(m_count, other.m_count);
     swap_views(other);
     std::swap(m_data, other.m_data);
+    if constexpr (is_handled)
+        std::swap(m_handles, other.m_handles);
 }
 
 template <TableLayoutLike Layout>
@@ -526,6 +620,12 @@ void table<Layout>::swap(size_t a, size_t b)
         const auto& view = views.[:v:];
         std::swap(view[a], view[b]);
     }
+    if constexpr (is_handled)
+    {
+        std::swap(m_handles.handle_data_indices[a], m_handles.handle_data_indices[b]);
+        m_handles.refresh_handle(a);
+        m_handles.refresh_handle(b);
+    }
 }
 
 template <TableLayoutLike Layout>
@@ -538,6 +638,8 @@ void table<Layout>::clear() noexcept
         std::ranges::destroy(view.cbegin(), view.cend());
     }
     m_count = 0zu;
+    if constexpr (is_handled)
+        m_handles.clear(m_count);
 }
 
 template <TableLayoutLike Layout>
@@ -560,17 +662,19 @@ void table<Layout>::remove(size_t i)
             std::move(view.begin() + i + 1, view.end(), view.begin() + i);
             std::destroy_at(&view[new_count]);
         }
+        if constexpr (is_handled)
+        {
+            m_handles.invalidate_handle(new_count);
+            for (size_t j = i; j < new_count; ++j)
+            {
+                m_handles.handle_data_indices[j] = m_handles.handle_data_indices[j + 1];
+                m_handles.refresh_handle(j);
+            }
+        }
+        m_count = new_count;
     }
     else
-    {
-        template for (constexpr size_t I : std::views::iota(0zu, size))
-        {
-            constexpr meta_info v = view_members[I];
-            auto& view = views.[:v:];
-            std::destroy_at(&view[new_count]);
-        }
-    }
-    m_count = new_count;
+        pop_back();
 }
 
 template <TableLayoutLike Layout>
@@ -587,17 +691,16 @@ void table<Layout>::unordered_remove(size_t i)
             view[i] = std::move(view[new_count]);
             std::destroy_at(&view[new_count]);
         }
+        if constexpr (is_handled)
+        {
+            m_handles.invalidate_handle(i);
+            m_handles.handle_data_indices[i] = m_handles.handle_data_indices[new_count];
+            m_handles.refresh_handle(i);
+        }
+        m_count = new_count;
     }
     else
-    {
-        template for (constexpr size_t I : std::views::iota(0zu, size))
-        {
-            constexpr meta_info v = view_members[I];
-            auto& view = views.[:v:];
-            std::destroy_at(&view[new_count]);
-        }
-    }
-    m_count = new_count;
+        pop_back();
 }
 
 // TODO: profile and see different options
@@ -617,8 +720,18 @@ size_t table<Layout>::remove_if(Predicate<table<Layout>> auto&& pred)
                     auto& view = views.[:v:];
                     view[last] = std::move(view[i]);
                 }
+                if constexpr (is_handled)
+                {
+                    m_handles.handle_data_indices[last] = m_handles.handle_data_indices[i];
+                    m_handles.refresh_handle(last);
+                }
             }
             ++last;
+        }
+        else
+        {
+            if constexpr (is_handled)
+                m_handles.invalidate_handle(i);
         }
     }
     template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -648,6 +761,8 @@ size_t table<Layout>::unordered_remove_if_helper(Predicate<table<Layout>> auto&&
         {
             if (l == r) return l;
             if (!pred(*this, r)) break;
+            if constexpr (is_handled)
+                m_handles.invalidate_handle(r);
             --r;
         }
         template for (constexpr size_t I : std::views::iota(0zu, size))
@@ -656,12 +771,17 @@ size_t table<Layout>::unordered_remove_if_helper(Predicate<table<Layout>> auto&&
             auto& view = views.[:v:];
             view[l] = std::move(view[r]);
         }
+        if constexpr (is_handled)
+        {
+            m_handles.invalidate_handle(l);
+            m_handles.handle_data_indices[l] = m_handles.handle_data_indices[r];
+            m_handles.refresh_handle(l);
+        }
         ++l;
         --r;
     }
 }
 
-// TODO: profile and see different options
 template <TableLayoutLike Layout>
 size_t table<Layout>::unordered_remove_if(Predicate<table<Layout>> auto&& pred)
 {
@@ -679,12 +799,15 @@ size_t table<Layout>::unordered_remove_if(Predicate<table<Layout>> auto&& pred)
 template <TableLayoutLike Layout>
 size_t table<Layout>::pop_back()
 {
+    size_t b = back();
     template for (constexpr size_t I : std::views::iota(0zu, size))
     {
         constexpr meta_info v = view_members[I];
         auto& view = views.[:v:];
-        std::destroy_at(&view[back()]);
+        std::destroy_at(&view[b]);
     }
+    if constexpr (is_handled)
+        m_handles.invalidate_handle(b);
     return --m_count;
 }
 
@@ -697,31 +820,45 @@ void table<Layout>::apply_permutation(const table<Layout>& from, const std::vect
         constexpr meta_info v = view_members[I];
         auto& view = views.[:v:];
         const auto& from_view = from.views.[:v:];
-        for (size_t i = 0zu; i < from.m_count; ++i)
-            std::construct_at(&view[i], from_view[indices[i]]);
+        for (size_t i = 0zu; i < m_count; ++i)
+            std::construct_at(&view[i], std::move(from_view[indices[i]]));
+    }
+    if constexpr (is_handled)
+    {
+        for (size_t i = 0zu; i < m_count; ++i)
+        {
+            m_handles.handle_data_indices[i] = from.m_handles.handle_data_indices[indices[i]];
+            m_handles.refresh_handle(i);
+        }
     }
 }
 
 template <TableLayoutLike Layout>
-table<Layout> table<Layout>::sorted(Compare<table<Layout>> auto&& comp) const _VQL_TRAIT_SUFFIX(copy_constructible)
+void table<Layout>::sort(Compare<table<Layout>> auto&& comp)
 {
     std::vector<size_t> indices(m_count);
     std::iota(indices.begin(), indices.end(), 0zu);
     std::sort(indices.begin(), indices.end(), [this, &comp](const size_t a, const size_t b) { return comp(*this, a, b); });
-    table ret(m_count);
-    ret.apply_permutation(*this, indices);
-    return ret;
+
+    table t(m_count);
+    t.m_handles.handle_datas = std::move(m_handles.handle_datas);
+    t.m_handles.free_handle_data_index = m_handles.free_handle_data_index;
+    t.apply_permutation(*this, indices);
+    *this = std::move(t);
 }
 
 template <TableLayoutLike Layout>
-table<Layout> table<Layout>::stable_sorted(Compare<table<Layout>> auto&& comp) const _VQL_TRAIT_SUFFIX(copy_constructible)
+void table<Layout>::stable_sort(Compare<table<Layout>> auto&& comp)
 {
     std::vector<size_t> indices(m_count);
     std::iota(indices.begin(), indices.end(), 0zu);
     std::stable_sort(indices.begin(), indices.end(), [this, &comp](const size_t a, const size_t b) { return comp(*this, a, b); });
-    table ret(m_count);
-    ret.apply_permutation(*this, indices);
-    return ret;
+
+    table t(m_count);
+    t.m_handles.handle_datas = std::move(m_handles.handle_datas);
+    t.m_handles.free_handle_data_index = m_handles.free_handle_data_index;
+    t.apply_permutation(*this, indices);
+    *this = std::move(t);
 }
 
 template <TableLayoutLike Layout>
@@ -835,5 +972,41 @@ decltype(auto) table<Layout>::apply(auto&& system, auto&&... args) const
 {
     static_assert(matches(get_system_queries(std::meta::dealias(^^std::decay_t<decltype(system)>))), "VQL ERROR: Trying to apply system to table which does not match its specs");
     return system(*this, args...);
+}
+
+template <TableLayoutLike Layout>
+table_handle<Layout>::table_handle(vql::table<Layout>& t) noexcept : m_table(t) {}
+
+template <TableLayoutLike Layout>
+bool table_handle<Layout>::valid() const noexcept
+{
+    const auto& handle_datas = m_table.m_handles.handle_datas;
+    return m_data_index < handle_datas.size() ? m_generation == handle_datas[m_data_index].generation : false;
+};
+
+template <TableLayoutLike Layout>
+size_t table_handle<Layout>::index() const noexcept
+{
+    const auto& handle_datas = m_table.m_handles.handle_datas;
+    return valid() ? handle_datas[m_data_index].row_index : null_value;
+};
+
+template <TableLayoutLike Layout>
+table_handle<Layout> table<Layout>::get_handle(size_t i) requires (table<Layout>::is_handled)
+{
+    assert(i < m_count);
+    table_handle<Layout> ret(*this);
+    ret.m_data_index = m_handles.handle_data_indices[i];
+    if (ret.m_data_index != null_value32)
+    {
+        ret.m_generation = m_handles.handle_datas[ret.m_data_index].generation;
+        return ret;
+    }
+    ret.m_data_index = m_handles.get_free_handle_data_index();
+    detail::handle_data& hd = m_handles.handle_datas[ret.m_data_index];
+    hd.row_index = i;
+    m_handles.handle_data_indices[i] = ret.m_data_index;
+    ret.m_generation = hd.generation;
+    return ret;
 }
 }

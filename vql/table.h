@@ -38,6 +38,31 @@ namespace detail
             return a.underlying_type == b.underlying_type && a.view_index == b.view_index && a.offset == b.offset;
         }
     };
+
+    struct handle_data
+    {
+        size_t row_index = null_value;
+        uint32_t generation = null_value32;
+    };
+
+    template <bool Exists>
+    struct internal_handle_data;
+
+    template <>
+    struct internal_handle_data<false> {};
+
+    template <>
+    struct internal_handle_data<true>
+    {
+        void invalidate_handle(size_t) noexcept;
+        void refresh_handle(size_t) noexcept;
+        uint32_t get_free_handle_data_index() noexcept;
+        void clear(size_t) noexcept;
+
+        std::vector<handle_data> handle_datas{};
+        uint32_t* handle_data_indices{};
+        uint32_t free_handle_data_index = null_value32;
+    };
 }
 
 consteval bool is_table_layout_like(meta_info);
@@ -60,6 +85,9 @@ struct rename
     const char* name;
     constexpr rename(auto&& n) : name(std::define_static_string(n)) {}
 };
+
+struct handled_t {};
+static constexpr handled_t handled = {};
 
 #define _VQL_TRAIT_SUFFIX(_trait_func) \
 noexcept((std::meta::is_nothrow_##_trait_func##_type(^^Layout))) \
@@ -86,6 +114,47 @@ concept Compare = Table<T> &&
                 };
 
 template <TableLayoutLike Layout>
+class table_handle
+{
+public:
+    table_handle(const table_handle&) = default;
+    table_handle(table_handle&&) = default;
+
+    table_handle& operator=(const table_handle&) = default;
+    table_handle& operator=(table_handle&&) = default;
+
+    ~table_handle() = default;
+
+    friend bool operator<  (const table_handle& a, const table_handle& b) noexcept { return a.m_data_index < b.m_data_index; }
+    friend bool operator<= (const table_handle& a, const table_handle& b) noexcept { return a.m_data_index <= b.m_data_index; }
+    friend bool operator== (const table_handle& a, const table_handle& b) noexcept { return a.m_data_index == b.m_data_index && a.m_generation == b.m_generation; }
+    friend bool operator!= (const table_handle& a, const table_handle& b) noexcept { return a.m_data_index != b.m_data_index || a.m_generation != b.m_generation; }
+    friend bool operator>= (const table_handle& a, const table_handle& b) noexcept { return a.m_data_index >= b.m_data_index; }
+    friend bool operator>  (const table_handle& a, const table_handle& b) noexcept { return a.m_data_index > b.m_data_index; }
+    friend auto operator<=>(const table_handle& a, const table_handle& b) noexcept { return a.m_data_index <=> b.m_data_index; }
+
+    bool valid() const noexcept;
+    operator bool() const noexcept { return valid(); };
+
+    size_t index() const noexcept;
+
+    [[nodiscard]]
+    Layout get() const noexcept { return m_table[index()]; };
+
+    vql::table<Layout>& table() noexcept { return m_table; }
+    const vql::table<Layout>& table() const noexcept { return m_table; }
+
+private:
+    friend vql::table<Layout>;
+
+    table_handle(vql::table<Layout>&) noexcept;
+
+    vql::table<Layout>& m_table;
+    uint32_t m_data_index = null_value32;
+    uint32_t m_generation = null_value32;
+};
+
+template <TableLayoutLike Layout>
 class table
 {
     static constexpr auto layout_members = std::define_static_array(detail::collect_members_for(^^Layout));
@@ -95,6 +164,7 @@ class table
 
 public:
     using layout = Layout;
+    static constexpr bool is_handled = annotations_of_with_type(^^Layout, ^^handled_t).size() > 0zu; 
 
     template <typename T, size_t Index>
     class column_view
@@ -247,6 +317,7 @@ public:
 
     ~table();
 
+    [[nodiscard]]
     Layout operator[](size_t) const _VQL_TRAIT_SUFFIX(copy_assignable);
 
     size_t count() const noexcept { return m_count; }
@@ -281,13 +352,12 @@ public:
     size_t remove_if(Predicate<table> auto&&);
     size_t unordered_remove_if(Predicate<table> auto&&);
 
-    table sorted(Compare<table> auto&&) const _VQL_TRAIT_SUFFIX(copy_constructible);;
-    table stable_sorted(Compare<table> auto&&) const _VQL_TRAIT_SUFFIX(copy_constructible);;
+    void sort(Compare<table> auto&&);
+    void stable_sort(Compare<table> auto&&);
 
     template <Property P, size_t I = 0zu> auto view() noexcept;
     template <Property P, size_t I = 0zu> const auto view() const noexcept;
 
-    // TODO: handle not
     static consteval bool matches(std::initializer_list<meta_info>);
     static consteval bool matches(meta_infos);
 
@@ -296,12 +366,18 @@ public:
     decltype(auto) apply(auto&&, auto&&...);
     decltype(auto) apply(auto&&, auto&&...) const;
 
+    [[nodiscard]]
+    table_handle<Layout> get_handle(size_t) requires (is_handled);
+
 private:
+    friend table_handle<Layout>;
+
     size_t m_capacity;
     size_t m_count;
 public:
     column_views views;
 private:
+    [[no_unique_address]] detail::internal_handle_data<is_handled> m_handles;
     aligned_bytes m_data;
 };
 

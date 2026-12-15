@@ -62,7 +62,7 @@ if (${VQL_INSTALL})
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/vql/cmake
     )
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/vql"
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vql
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
     )
     export(TARGETS vql
         NAMESPACE vql::
